@@ -15,7 +15,7 @@ class AppController : public QObject
 public:
     explicit AppController(QObject *parent = nullptr);
 
-    void requestStatus();
+    Q_INVOKABLE void requestStatus();
     double readTemperature() const;
     double readTargetTemperature() const;
     bool isHeaterEnabled() const;

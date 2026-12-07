@@ -2,16 +2,17 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QCoreApplication>
+#include <QQmlContext>
 #include <QObject>
-
 #include <cstdlib>
+
+#include "src/app/AppController.h"
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-
+    AppController appController;
     QQmlApplicationEngine engine;
-
     QObject::connect(
         &engine,
         &QQmlApplicationEngine::objectCreationFailed,
@@ -21,7 +22,7 @@ int main(int argc, char *argv[])
         },
         Qt::QueuedConnection
     );
-
+    engine.rootContext()->setContextProperty("appController", &appController);
     engine.loadFromModule("HeatControl", "Main");
 
     return app.exec();
