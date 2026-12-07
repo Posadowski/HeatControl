@@ -21,7 +21,7 @@ void Esp32Client::requestStatus(){
             if (reply->error()) {
                 const QVariant statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
                 qWarning() << "Response error code: " << statusCode;
-                emit communicationError(QStringLiteral("Response error code:") + statusCode));
+                emit communicationError(reply->errorString());
             } else {
                 QByteArray responseData = reply->readAll();
                 QJsonParseError parseError;
