@@ -1,0 +1,66 @@
+#include "src/app/AppController.h"
+#include <QObject>
+#include <cmath>
+
+constexpr double tolerance = 0.01;
+
+AppController::AppController(QObject *parent) : QObject(parent){
+    connect(&m_esp32Client, &Esp32Client::statusReceived,
+            this, &AppController::onStatusReceived);
+    connect(&m_esp32Client, &Esp32Client::communicationError,
+            this, &AppController::onCommunicationError);
+}
+
+void AppController::requestStatus(){
+    m_esp32Client.requestStatus();
+}
+
+double AppController::readTemperature() const{
+    return m_deviceStatus.temperature;
+}
+double AppController::readTargetTemperature() const{
+    return m_deviceStatus.target_temperature;
+}
+bool AppController::isHeaterEnabled() const{
+    return m_deviceStatus.heater_enabled;
+}
+bool AppController::isSensorOk() const{
+    return m_deviceStatus.sensor_ok;
+}
+QString AppController::errorMessage() const{
+    return m_errorMessage;
+}
+
+void AppController::onStatusReceived(DeviceStatus status){
+    const bool temperatureChangedFlag = (std::abs(m_deviceStatus.temperature - status.temperature) > tolerance);
+    const bool targetTemperatureChangedFlag = (std::abs(m_deviceStatus.target_temperature - status.target_temperature) > tolerance);
+    const bool sensorOkChangedFlag = (status.sensor_ok != m_deviceStatus.sensor_ok);
+    const bool heaterEnabledChangedFlag = (status.heater_enabled != m_deviceStatus.heater_enabled);
+
+    m_deviceStatus = status;
+
+    if(temperatureChangedFlag){
+        emit temperatureChanged();
+    }
+    if(targetTemperatureChangedFlag){
+       emit targetTemperatureChanged();
+    }
+    if(sensorOkChangedFlag){
+        emit sensorStateChanged();
+    }
+    if(heaterEnabledChangedFlag){
+        emit heaterStateChanged();
+    }
+    if (!m_errorMessage.isEmpty()) {
+        m_errorMessage.clear();
+        emit communicationErrorChanged();
+    }
+}
+
+void AppController::onCommunicationError(const QString &message){
+
+    if(message != m_errorMessage){
+        m_errorMessage = message;
+        emit communicationErrorChanged();
+    }
+}
