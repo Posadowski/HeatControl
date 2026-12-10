@@ -25,7 +25,9 @@ Window {
         spacing: 15
         Text {
 
-            text: "Temperatura: " + appController.temperature.toFixed(2) + " °C"
+            text: appController.temperatureValid
+                  ? "Temperatura: " + appController.temperature.toFixed(2) + " °C"
+                  : "Temperatura: brak prawidłowego pomiaru"
 
             color: "white"
             font.pixelSize: 28
