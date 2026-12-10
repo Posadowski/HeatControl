@@ -16,10 +16,13 @@ class AppController : public QObject
     Q_PROPERTY(bool statusAvailable READ hasValidStatus NOTIFY statusAvailableChanged)
     Q_PROPERTY(bool temperatureValid READ isTemperatureValid NOTIFY temperatureValidityChanged)
     Q_PROPERTY(bool statusStale READ isStatusStale NOTIFY statusStaleChanged)
+    Q_PROPERTY(bool monitoring READ isMonitoring NOTIFY monitoringChanged)
 public:
     explicit AppController(QObject *parent = nullptr);
 
     Q_INVOKABLE void requestStatus();
+    Q_INVOKABLE void startMonitoring();
+    Q_INVOKABLE void stopMonitoring();
     double readTemperature() const;
     double readTargetTemperature() const;
     bool isHeaterEnabled() const;
@@ -28,6 +31,7 @@ public:
     bool hasValidStatus() const;
     bool isTemperatureValid() const;
     bool isStatusStale() const;
+    bool isMonitoring() const;
 signals:
     void temperatureChanged();
     void targetTemperatureChanged();
@@ -37,6 +41,7 @@ signals:
     void statusAvailableChanged();
     void temperatureValidityChanged();
     void statusStaleChanged();
+    void monitoringChanged();
 private:
     Esp32Client m_esp32Client;
     struct DeviceStatus m_deviceStatus;
@@ -46,6 +51,10 @@ private:
 
     QTimer m_statusTimer;
     bool m_statusStale = false;
+
+    QTimer m_pollTimer;
+
+    bool m_monitoring = false;
 
     void onStatusReceived(struct DeviceStatus status);
     void onCommunicationError(const QString &message);

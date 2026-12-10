@@ -4,6 +4,8 @@
 
 constexpr double tolerance = 0.01;
 constexpr int timerInterval = 15000;
+constexpr int pollInterval  = 5000;
+
 AppController::AppController(QObject *parent) : QObject(parent){
     connect(&m_esp32Client, &Esp32Client::statusReceived,
             this, &AppController::onStatusReceived);
@@ -13,10 +15,36 @@ AppController::AppController(QObject *parent) : QObject(parent){
             this, &AppController::onStatusTimeout);
     m_statusTimer.setInterval(timerInterval);
     m_statusTimer.setSingleShot(true);
+
+    connect(&m_pollTimer, &QTimer::timeout,
+            this, &AppController::requestStatus);
+    m_pollTimer.setInterval(pollInterval );
+    startMonitoring();
 }
 
 void AppController::requestStatus(){
     m_esp32Client.requestStatus();
+}
+
+void AppController::startMonitoring(){
+    if(!m_monitoring){
+        m_monitoring = true;
+        emit monitoringChanged();
+        requestStatus();
+        m_pollTimer.start();
+    }
+}
+
+void AppController::stopMonitoring(){
+    if(m_monitoring){
+        m_pollTimer.stop();
+        m_monitoring = false;
+        emit monitoringChanged();
+    }
+}
+
+bool AppController::isMonitoring() const{
+    return m_monitoring;
 }
 
 double AppController::readTemperature() const{

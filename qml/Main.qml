@@ -10,15 +10,6 @@ Window {
     title: "HeatControl"
 
     color: "#20242b"
-    Timer {
-        interval: 5000 // time in millis (5 seconds)
-        running: true  // run immediately upon startup
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            appController.requestStatus()
-        }
-    }
 
     Column {
         anchors.centerIn: parent
@@ -84,6 +75,15 @@ Window {
             }
             onClicked: {
                 appController.requestStatus()
+            }
+        }
+        Button {
+            contentItem: Text {
+                text: (appController.monitoring ? "Zatrzymaj" : "Wznów") + " monitorowanie"
+                color: "black"
+            }
+            onClicked: {
+                (appController.monitoring ? appController.stopMonitoring() : appController.startMonitoring())
             }
         }
     }
