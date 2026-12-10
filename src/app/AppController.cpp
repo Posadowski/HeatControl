@@ -3,12 +3,16 @@
 #include <cmath>
 
 constexpr double tolerance = 0.01;
-
+constexpr int timerInterval = 15000;
 AppController::AppController(QObject *parent) : QObject(parent){
     connect(&m_esp32Client, &Esp32Client::statusReceived,
             this, &AppController::onStatusReceived);
     connect(&m_esp32Client, &Esp32Client::communicationError,
             this, &AppController::onCommunicationError);
+    connect(&m_statusTimer, &QTimer::timeout,
+            this, &AppController::onStatusTimeout);
+    m_statusTimer.setInterval(timerInterval);
+    m_statusTimer.setSingleShot(true);
 }
 
 void AppController::requestStatus(){
@@ -37,6 +41,17 @@ bool AppController::hasValidStatus() const{
 
 bool AppController::isTemperatureValid() const{
     return m_temperatureValid;
+}
+
+bool AppController::isStatusStale() const{
+    return m_statusStale;
+}
+
+void AppController::onStatusTimeout(){
+    if(!m_statusStale){
+        m_statusStale = true;
+        emit statusStaleChanged();
+    }
 }
 
 void AppController::onStatusReceived(DeviceStatus status){
@@ -78,6 +93,11 @@ void AppController::onStatusReceived(DeviceStatus status){
         m_hasValidStatus = true;
         emit statusAvailableChanged();
     }
+    if(m_statusStale){
+        m_statusStale = false;
+        emit statusStaleChanged();
+    }
+    m_statusTimer.start();
 }
 
 void AppController::onCommunicationError(const QString &message){
