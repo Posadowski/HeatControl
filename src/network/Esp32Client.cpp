@@ -15,9 +15,14 @@ Esp32Client::Esp32Client(QObject *parent) : QObject(parent){
 }
 
 void Esp32Client::requestStatus(){
+    if(m_requestPending){
+        return;
+    }
+    m_requestPending = true;
     m_request.setUrl(QUrl(tmpEspUrl));
     QNetworkReply *reply = m_networkManager.get(m_request);
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply](){
+            m_requestPending = false;
             if (reply->error()) {
                 const QVariant statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
                 qWarning() << "Response error code: " << statusCode;

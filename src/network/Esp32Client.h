@@ -18,5 +18,6 @@ signals:
 private:
     QNetworkAccessManager m_networkManager;
     QNetworkRequest m_request;
-    DeviceStatus m_status;    
+    DeviceStatus m_status;
+    bool m_requestPending = false;
 };
