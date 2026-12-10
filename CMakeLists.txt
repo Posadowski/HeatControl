@@ -9,7 +9,13 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
+include(CTest)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network)
+
+if(BUILD_TESTING)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -27,7 +33,8 @@ qt_add_qml_module(HeatControl
         src/app/AppController.cpp
         src/network/DeviceStatus.h
         src/network/Esp32Client.h
-        src/network/Esp32Client.cpp    
+        src/network/Esp32Client.cpp
+        src/network/IDeviceClient.h
 )
 
 target_link_libraries(HeatControl
@@ -35,3 +42,29 @@ target_link_libraries(HeatControl
         Qt6::Quick
         Qt6::Network
 )
+
+if(BUILD_TESTING)
+    qt_add_executable(HeatControlTests
+        tests/tst_appcontroller.cpp
+        tests/tst_appcontroller.h
+        src/app/AppController.h
+        src/app/AppController.cpp
+        src/network/DeviceStatus.h
+        src/network/Esp32Client.h
+        src/network/Esp32Client.cpp
+        src/network/IDeviceClient.h
+    )
+
+    target_include_directories(HeatControlTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    target_link_libraries(HeatControlTests
+        PRIVATE
+            Qt6::Test
+            Qt6::Network
+    )
+
+    add_test(NAME HeatControlTests COMMAND HeatControlTests)
+endif()

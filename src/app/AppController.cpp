@@ -18,8 +18,7 @@ AppController::AppController(QObject *parent) : QObject(parent){
 
     connect(&m_pollTimer, &QTimer::timeout,
             this, &AppController::requestStatus);
-    m_pollTimer.setInterval(pollInterval );
-    startMonitoring();
+    m_pollTimer.setInterval(pollInterval);
 }
 
 void AppController::requestStatus(){

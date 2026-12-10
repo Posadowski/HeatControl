@@ -23,6 +23,7 @@ int main(int argc, char *argv[])
         Qt::QueuedConnection
     );
     engine.rootContext()->setContextProperty("appController", &appController);
+    appController.startMonitoring();
     engine.loadFromModule("HeatControl", "Main");
 
     return app.exec();
