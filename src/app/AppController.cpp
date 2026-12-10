@@ -31,13 +31,29 @@ QString AppController::errorMessage() const{
     return m_errorMessage;
 }
 
+bool AppController::hasValidStatus() const{
+    return m_hasValidStatus;
+}
+
+bool AppController::isTemperatureValid() const{
+    return m_temperatureValid;
+}
+
 void AppController::onStatusReceived(DeviceStatus status){
     const bool temperatureChangedFlag = (std::abs(m_deviceStatus.temperature - status.temperature) > tolerance);
     const bool targetTemperatureChangedFlag = (std::abs(m_deviceStatus.target_temperature - status.target_temperature) > tolerance);
     const bool sensorOkChangedFlag = (status.sensor_ok != m_deviceStatus.sensor_ok);
     const bool heaterEnabledChangedFlag = (status.heater_enabled != m_deviceStatus.heater_enabled);
+    const bool temperatureInRange =
+        std::isfinite(status.temperature) &&
+        status.temperature >= -55.0 &&
+        status.temperature <= 125.0;
+    const bool newTemperatureValid = temperatureInRange && status.sensor_ok;
+    const bool temperatureValidityChangedFlag = (m_temperatureValid != newTemperatureValid);
+
 
     m_deviceStatus = status;
+    m_temperatureValid = newTemperatureValid;
 
     if(temperatureChangedFlag){
         emit temperatureChanged();
@@ -54,6 +70,13 @@ void AppController::onStatusReceived(DeviceStatus status){
     if (!m_errorMessage.isEmpty()) {
         m_errorMessage.clear();
         emit communicationErrorChanged();
+    }
+    if(temperatureValidityChangedFlag){
+        emit temperatureValidityChanged();
+    }
+    if(!m_hasValidStatus){
+        m_hasValidStatus = true;
+        emit statusAvailableChanged();
     }
 }
 

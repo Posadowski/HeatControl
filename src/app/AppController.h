@@ -12,6 +12,8 @@ class AppController : public QObject
     Q_PROPERTY(bool heaterEnabled READ isHeaterEnabled NOTIFY heaterStateChanged)
     Q_PROPERTY(bool sensorOk READ isSensorOk NOTIFY sensorStateChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY communicationErrorChanged)
+    Q_PROPERTY(bool statusAvailable READ hasValidStatus NOTIFY statusAvailableChanged)
+    Q_PROPERTY(bool temperatureValid READ isTemperatureValid NOTIFY temperatureValidityChanged)
 public:
     explicit AppController(QObject *parent = nullptr);
 
@@ -21,16 +23,22 @@ public:
     bool isHeaterEnabled() const;
     bool isSensorOk() const;
     QString errorMessage() const;
+    bool hasValidStatus() const;
+    bool isTemperatureValid() const;
 signals:
     void temperatureChanged();
     void targetTemperatureChanged();
     void heaterStateChanged();
     void sensorStateChanged();
     void communicationErrorChanged();
+    void statusAvailableChanged();
+    void temperatureValidityChanged();
 private:
     Esp32Client m_esp32Client;
     struct DeviceStatus m_deviceStatus;
     QString m_errorMessage;
+    bool m_hasValidStatus = false;
+    bool m_temperatureValid = false;
 
     void onStatusReceived(struct DeviceStatus status);
     void onCommunicationError(const QString &message);
