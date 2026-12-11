@@ -2,7 +2,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
-#include "src/network/Esp32Client.h"
+#include "src/network/IDeviceClient.h"
 #include "src/network/DeviceStatus.h"
 
 class AppController : public QObject
@@ -18,7 +18,8 @@ class AppController : public QObject
     Q_PROPERTY(bool statusStale READ isStatusStale NOTIFY statusStaleChanged)
     Q_PROPERTY(bool monitoring READ isMonitoring NOTIFY monitoringChanged)
 public:
-    explicit AppController(QObject *parent = nullptr);
+    explicit AppController(IDeviceClient *deviceClient,
+                           QObject *parent = nullptr);
 
     Q_INVOKABLE void requestStatus();
     Q_INVOKABLE void startMonitoring();
@@ -43,7 +44,7 @@ signals:
     void statusStaleChanged();
     void monitoringChanged();
 private:
-    Esp32Client m_esp32Client;
+    IDeviceClient *m_deviceClient;
     struct DeviceStatus m_deviceStatus;
     QString m_errorMessage;
     bool m_hasValidStatus = false;

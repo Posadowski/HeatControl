@@ -53,6 +53,8 @@ if(BUILD_TESTING)
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
+        tests/FakeEsp32Client.h
+        tests/FakeEsp32Client.cpp
     )
 
     target_include_directories(HeatControlTests

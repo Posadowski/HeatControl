@@ -7,5 +7,16 @@ class AppControllerTest : public QObject
     Q_OBJECT
 
 private slots:
-    void initTestCase();
+    void startMonitoring();
+    void stopMonitoring();
+    void startMonitoringTwice();
+    void receivesStatus();
+    void ignoresSmallTemperatureChanges();
+    void detectsSignificantTemperatureChanges();
+    void temperatureChangeAtToleranceBoundary();
+    void detectsTargetTemperatureChanges();
+    void detectsHeaterStateChanges();
+    void detectsSensorStateChanges();
+    void detectsValidTemperature();
+    void detectsInvalidTemperatureAfterSensorFailure();
 };

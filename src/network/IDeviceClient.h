@@ -12,7 +12,7 @@ public:
         : QObject(parent)
     {
     }
-
+    virtual ~IDeviceClient() = default;
     virtual void requestStatus() = 0;
 
 signals:

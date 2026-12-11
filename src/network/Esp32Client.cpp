@@ -10,7 +10,7 @@
 
 const QString tmpEspUrl = "http://192.168.1.100/api/status";
 
-Esp32Client::Esp32Client(QObject *parent) : QObject(parent){
+Esp32Client::Esp32Client(QObject *parent) : IDeviceClient(parent){
 
 }
 

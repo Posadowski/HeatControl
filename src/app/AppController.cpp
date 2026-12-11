@@ -3,13 +3,15 @@
 #include <cmath>
 
 constexpr double tolerance = 0.01;
+constexpr double comparisonEpsilon = 1e-9;
 constexpr int timerInterval = 15000;
 constexpr int pollInterval  = 5000;
 
-AppController::AppController(QObject *parent) : QObject(parent){
-    connect(&m_esp32Client, &Esp32Client::statusReceived,
+AppController::AppController(IDeviceClient *deviceClient,QObject *parent) : QObject(parent), m_deviceClient(deviceClient){
+    Q_ASSERT(m_deviceClient != nullptr);
+    connect(m_deviceClient, &IDeviceClient::statusReceived,
             this, &AppController::onStatusReceived);
-    connect(&m_esp32Client, &Esp32Client::communicationError,
+    connect(m_deviceClient, &IDeviceClient::communicationError,
             this, &AppController::onCommunicationError);
     connect(&m_statusTimer, &QTimer::timeout,
             this, &AppController::onStatusTimeout);
@@ -22,7 +24,7 @@ AppController::AppController(QObject *parent) : QObject(parent){
 }
 
 void AppController::requestStatus(){
-    m_esp32Client.requestStatus();
+    m_deviceClient->requestStatus();
 }
 
 void AppController::startMonitoring(){
@@ -82,8 +84,12 @@ void AppController::onStatusTimeout(){
 }
 
 void AppController::onStatusReceived(DeviceStatus status){
-    const bool temperatureChangedFlag = (std::abs(m_deviceStatus.temperature - status.temperature) > tolerance);
-    const bool targetTemperatureChangedFlag = (std::abs(m_deviceStatus.target_temperature - status.target_temperature) > tolerance);
+    const bool temperatureChangedFlag =
+        std::abs(m_deviceStatus.temperature - status.temperature)
+        > tolerance + comparisonEpsilon;
+    const bool targetTemperatureChangedFlag =
+        std::abs(m_deviceStatus.target_temperature - status.target_temperature)
+        > tolerance + comparisonEpsilon;
     const bool sensorOkChangedFlag = (status.sensor_ok != m_deviceStatus.sensor_ok);
     const bool heaterEnabledChangedFlag = (status.heater_enabled != m_deviceStatus.heater_enabled);
     const bool temperatureInRange =

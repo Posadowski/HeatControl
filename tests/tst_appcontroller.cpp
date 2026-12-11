@@ -1,9 +1,301 @@
 #include "tst_appcontroller.h"
 #include <QtTest>
+#include <QSignalSpy>
 
-void AppControllerTest::initTestCase()
+#include "FakeEsp32Client.h"
+#include "src/app/AppController.h"
+
+void AppControllerTest::startMonitoring()
 {
-    QVERIFY(true);
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy monitoringSpy(
+        &controller,
+        &AppController::monitoringChanged
+        );
+
+    QVERIFY(monitoringSpy.isValid());
+
+    controller.startMonitoring();
+
+    QVERIFY(controller.isMonitoring());
+    QCOMPARE(fakeClient.requestCount(), 1);
+    QCOMPARE(monitoringSpy.count(), 1);
+}
+
+void AppControllerTest::stopMonitoring()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy monitoringSpy(
+        &controller,
+        &AppController::monitoringChanged
+        );
+
+    QVERIFY(monitoringSpy.isValid());
+
+    controller.startMonitoring();
+    controller.stopMonitoring();
+
+    QVERIFY(!controller.isMonitoring());
+    QCOMPARE(monitoringSpy.count(), 2);
+    QCOMPARE(fakeClient.requestCount(), 1);
+}
+
+void AppControllerTest::startMonitoringTwice()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy monitoringSpy(
+        &controller,
+        &AppController::monitoringChanged
+        );
+
+    controller.startMonitoring();
+    controller.startMonitoring();
+
+    QVERIFY(controller.isMonitoring());
+    QCOMPARE(fakeClient.requestCount(), 1);
+    QCOMPARE(monitoringSpy.count(), 1);
+}
+
+void AppControllerTest::receivesStatus()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy temperatureSpy(
+        &controller,
+        &AppController::temperatureChanged
+        );
+
+    QVERIFY(temperatureSpy.isValid());
+
+    DeviceStatus status;
+    status.temperature = 25.5;
+    status.target_temperature = 80.0;
+    status.heater_enabled = true;
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    QCOMPARE(controller.readTemperature(), 25.5);
+    QCOMPARE(temperatureSpy.count(), 1);
+}
+
+void AppControllerTest::ignoresSmallTemperatureChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.50;
+    firstStatus.target_temperature = 80.0;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy temperatureSpy(
+        &controller,
+        &AppController::temperatureChanged
+        );
+
+    QVERIFY(temperatureSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.temperature = 25.505;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.readTemperature(), 25.505);
+    QCOMPARE(temperatureSpy.count(), 0);
+}
+
+void AppControllerTest::detectsSignificantTemperatureChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.50;
+    firstStatus.target_temperature = 80.0;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy temperatureSpy(
+        &controller,
+        &AppController::temperatureChanged
+        );
+
+    QVERIFY(temperatureSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.temperature = 25.52;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.readTemperature(), 25.52);
+    QCOMPARE(temperatureSpy.count(), 1);
+}
+
+void AppControllerTest::temperatureChangeAtToleranceBoundary()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.50;
+    firstStatus.target_temperature = 80.0;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy temperatureSpy(
+        &controller,
+        &AppController::temperatureChanged
+        );
+
+    QVERIFY(temperatureSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.temperature = 25.51;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.readTemperature(), 25.51);
+    QCOMPARE(temperatureSpy.count(), 0);
+}
+
+void AppControllerTest::detectsTargetTemperatureChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.50;
+    firstStatus.target_temperature = 80.0;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy temperatureSpy(
+        &controller,
+        &AppController::targetTemperatureChanged
+        );
+
+    QVERIFY(temperatureSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.target_temperature = 85.0;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.readTargetTemperature(), 85.0);
+    QCOMPARE(temperatureSpy.count(), 1);
+}
+
+void AppControllerTest::detectsHeaterStateChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.heater_enabled = false;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy heaterSpy(
+        &controller,
+        &AppController::heaterStateChanged
+        );
+
+    QVERIFY(heaterSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.heater_enabled = true;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.isHeaterEnabled(), true);
+    QCOMPARE(heaterSpy.count(), 1);
+}
+
+void AppControllerTest::detectsSensorStateChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus firstStatus;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+
+    QSignalSpy sensorSpy(
+        &controller,
+        &AppController::sensorStateChanged
+        );
+
+    QVERIFY(sensorSpy.isValid());
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.sensor_ok = false;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.isSensorOk(), false);
+    QCOMPARE(sensorSpy.count(), 1);
+}
+
+void AppControllerTest::detectsValidTemperature()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy temperatureValiditySpy(
+        &controller,
+        &AppController::temperatureValidityChanged
+        );
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.isTemperatureValid(),true);
+    QVERIFY(temperatureValiditySpy.isValid());
+    QCOMPARE(temperatureValiditySpy.count(), 1);
+}
+
+void AppControllerTest::detectsInvalidTemperatureAfterSensorFailure()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy temperatureValiditySpy(
+        &controller,
+        &AppController::temperatureValidityChanged
+        );
+
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.isTemperatureValid(),true);
+
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.sensor_ok = false;
+
+    fakeClient.simulateStatusReceived(secondStatus);
+
+    QCOMPARE(controller.isTemperatureValid(),false);
+    QCOMPARE(temperatureValiditySpy.count(), 2);
 }
 
 QTEST_GUILESS_MAIN(AppControllerTest)

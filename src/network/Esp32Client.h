@@ -3,18 +3,16 @@
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include "DeviceStatus.h"
+#include "IDeviceClient.h"
 
-class Esp32Client : public QObject
+class Esp32Client : public IDeviceClient
 {
     Q_OBJECT
 
 public:
     explicit Esp32Client(QObject *parent = nullptr);
 
-    void requestStatus();
-signals:    
-    void communicationError(const QString &message);
-    void statusReceived(DeviceStatus status);
+    void requestStatus() override;
 private:
     QNetworkAccessManager m_networkManager;
     QNetworkRequest m_request;
