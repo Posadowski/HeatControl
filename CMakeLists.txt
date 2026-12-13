@@ -50,8 +50,6 @@ if(BUILD_TESTING)
         src/app/AppController.h
         src/app/AppController.cpp
         src/network/DeviceStatus.h
-        src/network/Esp32Client.h
-        src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
         tests/FakeEsp32Client.h
         tests/FakeEsp32Client.cpp
@@ -69,4 +67,26 @@ if(BUILD_TESTING)
     )
 
     add_test(NAME HeatControlTests COMMAND HeatControlTests)
+
+    qt_add_executable(Esp32ClientTests
+        tests/tst_esp32client.cpp
+        tests/tst_esp32client.h
+        src/network/DeviceStatus.h
+        src/network/Esp32Client.h
+        src/network/Esp32Client.cpp
+        src/network/IDeviceClient.h
+    )
+
+    target_include_directories(Esp32ClientTests
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    target_link_libraries(Esp32ClientTests
+        PRIVATE
+            Qt6::Test
+            Qt6::Network
+    )
+
+    add_test(NAME Esp32ClientTests COMMAND Esp32ClientTests)
 endif()

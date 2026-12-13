@@ -8,10 +8,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-const QString tmpEspUrl = "http://192.168.1.100/api/status";
-
-Esp32Client::Esp32Client(QObject *parent) : IDeviceClient(parent){
-
+Esp32Client::Esp32Client(const QUrl &baseUrl, QObject *parent)
+    : IDeviceClient(parent),
+    m_baseUrl(baseUrl){
 }
 
 void Esp32Client::requestStatus(){
@@ -19,8 +18,10 @@ void Esp32Client::requestStatus(){
         return;
     }
     m_requestPending = true;
-    m_request.setUrl(QUrl(tmpEspUrl));
-    QNetworkReply *reply = m_networkManager.get(m_request);
+    QUrl endpointUrl = m_baseUrl;
+    endpointUrl.setPath(QStringLiteral("/api/status"));
+    QNetworkRequest request(endpointUrl);
+    QNetworkReply *reply = m_networkManager.get(request);
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply](){
             m_requestPending = false;
             if (reply->error()) {
@@ -38,9 +39,7 @@ void Esp32Client::requestStatus(){
                     qWarning() << "JSON response is not an object";
                     emit communicationError("JSON response is not an object");
                 } else {
-                    QJsonObject rootObj;
-                    qDebug() << responseData;
-                    rootObj = doc.object();
+                    const QJsonObject rootObj = doc.object();
                     struct DeviceStatus tmpStatus;
                     bool allFieldsValid  = true;
 
