@@ -19,4 +19,6 @@ private slots:
     void detectsSensorStateChanges();
     void detectsValidTemperature();
     void detectsInvalidTemperatureAfterSensorFailure();
+    void detectsStatusAvailability();
+    void doesNotEmitStatusAvailableChangedAgain();
 };

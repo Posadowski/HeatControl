@@ -260,13 +260,13 @@ void AppControllerTest::detectsValidTemperature()
         &controller,
         &AppController::temperatureValidityChanged
         );
+    QVERIFY(temperatureValiditySpy.isValid());
     DeviceStatus firstStatus;
     firstStatus.temperature = 25.00;
     firstStatus.sensor_ok = true;
 
     fakeClient.simulateStatusReceived(firstStatus);
     QCOMPARE(controller.isTemperatureValid(),true);
-    QVERIFY(temperatureValiditySpy.isValid());
     QCOMPARE(temperatureValiditySpy.count(), 1);
 }
 
@@ -279,7 +279,7 @@ void AppControllerTest::detectsInvalidTemperatureAfterSensorFailure()
         &controller,
         &AppController::temperatureValidityChanged
         );
-
+    QVERIFY(temperatureValiditySpy.isValid());
 
     DeviceStatus firstStatus;
     firstStatus.temperature = 25.00;
@@ -296,6 +296,52 @@ void AppControllerTest::detectsInvalidTemperatureAfterSensorFailure()
 
     QCOMPARE(controller.isTemperatureValid(),false);
     QCOMPARE(temperatureValiditySpy.count(), 2);
+}
+
+void AppControllerTest::detectsStatusAvailability()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy statusAvailabilitySpy(
+        &controller,
+        &AppController::statusAvailableChanged
+        );
+    QVERIFY(statusAvailabilitySpy.isValid());
+    QCOMPARE(controller.hasValidStatus(),false);
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.hasValidStatus(),true);
+    QCOMPARE(statusAvailabilitySpy.count(), 1);
+}
+
+void AppControllerTest::doesNotEmitStatusAvailableChangedAgain()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy statusAvailabilitySpy(
+        &controller,
+        &AppController::statusAvailableChanged
+        );
+    QVERIFY(statusAvailabilitySpy.isValid());
+    QCOMPARE(controller.hasValidStatus(),false);
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.hasValidStatus(),true);
+    QCOMPARE(statusAvailabilitySpy.count(), 1);
+
+    DeviceStatus secondStatus = firstStatus;
+    secondStatus.temperature = 25.50;
+    fakeClient.simulateStatusReceived(secondStatus);
+    QCOMPARE(controller.hasValidStatus(),true);
+    QCOMPARE(statusAvailabilitySpy.count(), 1);
 }
 
 QTEST_GUILESS_MAIN(AppControllerTest)
