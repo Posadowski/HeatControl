@@ -466,4 +466,79 @@ void AppControllerTest::doesNotEmitStatusTimeoutChangedForInvalidValues()
     QCOMPARE(statusTimeoutSpy.count(), 1);
 }
 
+void AppControllerTest::detectsStaleStatusAfterTimeout()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy statusStaleSpy(
+        &controller,
+        &AppController::statusStaleChanged
+        );
+    QVERIFY(statusStaleSpy.isValid());
+    controller.setStatusTimeout(50);
+    QCOMPARE(controller.hasValidStatus(),false);
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QTRY_VERIFY(controller.isStatusStale());
+    QCOMPARE(controller.hasValidStatus(),true);
+    QCOMPARE(statusStaleSpy.count(), 1);
+}
+
+void AppControllerTest::clearsStaleStatusAfterReceivingNewStatus()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy statusStaleSpy(
+        &controller,
+        &AppController::statusStaleChanged
+        );
+    QVERIFY(statusStaleSpy.isValid());
+    controller.setStatusTimeout(50);
+    QCOMPARE(controller.hasValidStatus(),false);
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QTRY_VERIFY(controller.isStatusStale());
+    QCOMPARE(controller.hasValidStatus(),true);
+    QCOMPARE(statusStaleSpy.count(), 1);
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.hasValidStatus(), true);
+    QCOMPARE(controller.isStatusStale(), false);
+    QCOMPARE(statusStaleSpy.count(), 2);
+}
+
+void AppControllerTest::restartsStatusTimeoutAfterReceivingNewStatus()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy statusStaleSpy(
+        &controller,
+        &AppController::statusStaleChanged
+        );
+    QVERIFY(statusStaleSpy.isValid());
+    controller.setStatusTimeout(100);
+    QCOMPARE(controller.hasValidStatus(),false);
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.hasValidStatus(),true);
+
+    QTest::qWait(60);
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.hasValidStatus(), true);
+    QCOMPARE(controller.isStatusStale(), false);
+    QCOMPARE(statusStaleSpy.count(), 0);
+    QTest::qWait(60);
+    QCOMPARE(controller.isStatusStale(), false);
+    QCOMPARE(statusStaleSpy.count(), 0);
+}
+
 QTEST_GUILESS_MAIN(AppControllerTest)
