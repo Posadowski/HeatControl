@@ -21,4 +21,9 @@ private slots:
     void detectsInvalidTemperatureAfterSensorFailure();
     void detectsStatusAvailability();
     void doesNotEmitStatusAvailableChangedAgain();
+    void changesPollInterval();
+    void doesNotChangePollIntervalWhenValueIsTheSame();
+    void rejectsInvalidPollInterval();
+    void emitsPollIntervalChangedWhenValueChanges();
+    void doesNotEmitPollIntervalChangedForInvalidValues();
 };

@@ -5,7 +5,6 @@
 constexpr double tolerance = 0.01;
 constexpr double comparisonEpsilon = 1e-9;
 constexpr int timerInterval = 15000;
-constexpr int pollInterval  = 5000;
 
 AppController::AppController(IDeviceClient *deviceClient,QObject *parent) : QObject(parent), m_deviceClient(deviceClient){
     Q_ASSERT(m_deviceClient != nullptr);
@@ -20,7 +19,7 @@ AppController::AppController(IDeviceClient *deviceClient,QObject *parent) : QObj
 
     connect(&m_pollTimer, &QTimer::timeout,
             this, &AppController::requestStatus);
-    m_pollTimer.setInterval(pollInterval);
+    m_pollTimer.setInterval(m_pollInterval);
 }
 
 void AppController::requestStatus(){
@@ -42,6 +41,20 @@ void AppController::stopMonitoring(){
         m_monitoring = false;
         emit monitoringChanged();
     }
+}
+
+void AppController::setPollInterval(int interval){
+    if (interval <= 0)
+        return;
+    if(interval != m_pollInterval){
+        m_pollInterval = interval;
+        m_pollTimer.setInterval(m_pollInterval);
+        emit pollIntervalChanged();
+    }
+}
+
+int AppController::pollInterval() const{
+    return m_pollInterval;
 }
 
 bool AppController::isMonitoring() const{

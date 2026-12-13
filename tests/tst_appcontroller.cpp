@@ -344,4 +344,80 @@ void AppControllerTest::doesNotEmitStatusAvailableChangedAgain()
     QCOMPARE(statusAvailabilitySpy.count(), 1);
 }
 
+void AppControllerTest::changesPollInterval()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QCOMPARE(controller.pollInterval(),5000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+}
+
+void AppControllerTest::doesNotChangePollIntervalWhenValueIsTheSame()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QCOMPARE(controller.pollInterval(),5000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+}
+
+void AppControllerTest::rejectsInvalidPollInterval()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QCOMPARE(controller.pollInterval(),5000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+    controller.setPollInterval(0);
+    QCOMPARE(controller.pollInterval(),1000);
+    controller.setPollInterval(-100);
+    QCOMPARE(controller.pollInterval(),1000);
+}
+
+void AppControllerTest::emitsPollIntervalChangedWhenValueChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy pollIntervalSpy(
+        &controller,
+        &AppController::pollIntervalChanged
+        );
+    QVERIFY(pollIntervalSpy.isValid());
+
+    QCOMPARE(controller.pollInterval(),5000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+    QCOMPARE(pollIntervalSpy.count(), 1);
+    controller.setPollInterval(2000);
+    QCOMPARE(controller.pollInterval(),2000);
+    QCOMPARE(pollIntervalSpy.count(), 2);
+}
+
+void AppControllerTest::doesNotEmitPollIntervalChangedForInvalidValues()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy pollIntervalSpy(
+        &controller,
+        &AppController::pollIntervalChanged
+        );
+    QVERIFY(pollIntervalSpy.isValid());
+
+    QCOMPARE(controller.pollInterval(),5000);
+    controller.setPollInterval(1000);
+    QCOMPARE(controller.pollInterval(),1000);
+    QCOMPARE(pollIntervalSpy.count(), 1);
+    controller.setPollInterval(0);
+    QCOMPARE(controller.pollInterval(),1000);
+    QCOMPARE(pollIntervalSpy.count(), 1);
+    controller.setPollInterval(-100);
+    QCOMPARE(controller.pollInterval(),1000);
+    QCOMPARE(pollIntervalSpy.count(), 1);
+}
+
 QTEST_GUILESS_MAIN(AppControllerTest)
