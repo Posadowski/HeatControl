@@ -26,4 +26,6 @@ private slots:
     void rejectsInvalidPollInterval();
     void emitsPollIntervalChangedWhenValueChanges();
     void doesNotEmitPollIntervalChangedForInvalidValues();
+    void emitsStatusTimeoutChangedWhenValueChanges();
+    void doesNotEmitStatusTimeoutChangedForInvalidValues();
 };

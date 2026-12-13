@@ -18,6 +18,7 @@ class AppController : public QObject
     Q_PROPERTY(bool statusStale READ isStatusStale NOTIFY statusStaleChanged)
     Q_PROPERTY(bool monitoring READ isMonitoring NOTIFY monitoringChanged)
     Q_PROPERTY(int pollInterval READ pollInterval WRITE setPollInterval NOTIFY pollIntervalChanged)
+    Q_PROPERTY(int statusTimeout READ statusTimeout WRITE setStatusTimeout NOTIFY statusTimeoutChanged)
 public:
     explicit AppController(IDeviceClient *deviceClient,
                            QObject *parent = nullptr);
@@ -27,6 +28,8 @@ public:
     Q_INVOKABLE void stopMonitoring();
     void setPollInterval(int interval);
     int pollInterval() const;
+    void setStatusTimeout(int timeout);
+    int statusTimeout() const;
     double readTemperature() const;
     double readTargetTemperature() const;
     bool isHeaterEnabled() const;
@@ -47,6 +50,7 @@ signals:
     void statusStaleChanged();
     void monitoringChanged();
     void pollIntervalChanged();
+    void statusTimeoutChanged();
 private:
     IDeviceClient *m_deviceClient;
     struct DeviceStatus m_deviceStatus;
@@ -56,6 +60,7 @@ private:
 
     QTimer m_statusTimer;
     bool m_statusStale = false;
+    int m_statusTimeout = 15000;
 
     QTimer m_pollTimer;
     int m_pollInterval  = 5000;

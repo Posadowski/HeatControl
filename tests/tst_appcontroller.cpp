@@ -420,4 +420,50 @@ void AppControllerTest::doesNotEmitPollIntervalChangedForInvalidValues()
     QCOMPARE(pollIntervalSpy.count(), 1);
 }
 
+void AppControllerTest::emitsStatusTimeoutChangedWhenValueChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy statusTimeoutSpy(
+        &controller,
+        &AppController::statusTimeoutChanged
+        );
+    QVERIFY(statusTimeoutSpy.isValid());
+
+    QCOMPARE(controller.statusTimeout(),15000);
+    controller.setStatusTimeout(10000);
+    QCOMPARE(controller.statusTimeout(),10000);
+    QCOMPARE(statusTimeoutSpy.count(), 1);
+    controller.setStatusTimeout(20000);
+    QCOMPARE(controller.statusTimeout(),20000);
+    QCOMPARE(statusTimeoutSpy.count(), 2);
+}
+
+void AppControllerTest::doesNotEmitStatusTimeoutChangedForInvalidValues()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy statusTimeoutSpy(
+        &controller,
+        &AppController::statusTimeoutChanged
+        );
+    QVERIFY(statusTimeoutSpy.isValid());
+
+    QCOMPARE(controller.statusTimeout(),15000);
+    controller.setStatusTimeout(10000);
+    QCOMPARE(controller.statusTimeout(),10000);
+    QCOMPARE(statusTimeoutSpy.count(), 1);
+    controller.setStatusTimeout(10000);
+    QCOMPARE(controller.statusTimeout(),10000);
+    QCOMPARE(statusTimeoutSpy.count(), 1);
+    controller.setStatusTimeout(0);
+    QCOMPARE(controller.statusTimeout(),10000);
+    QCOMPARE(statusTimeoutSpy.count(), 1);
+    controller.setStatusTimeout(-100);
+    QCOMPARE(controller.statusTimeout(),10000);
+    QCOMPARE(statusTimeoutSpy.count(), 1);
+}
+
 QTEST_GUILESS_MAIN(AppControllerTest)
