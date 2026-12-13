@@ -541,4 +541,77 @@ void AppControllerTest::restartsStatusTimeoutAfterReceivingNewStatus()
     QCOMPARE(statusStaleSpy.count(), 0);
 }
 
+void AppControllerTest::receivesCommunicationError()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy communicationErrorSpy(
+        &controller,
+        &AppController::communicationErrorChanged
+        );
+    QVERIFY(communicationErrorSpy.isValid());
+    QCOMPARE(controller.errorMessage(), QString());
+    fakeClient.simulateCommunicationError("Connection refused");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Connection refused"));
+    QCOMPARE(communicationErrorSpy.count(), 1);
+}
+
+void AppControllerTest::doesNotEmitCommunicationErrorChangedForSameMessage()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy communicationErrorSpy(
+        &controller,
+        &AppController::communicationErrorChanged
+        );
+    QVERIFY(communicationErrorSpy.isValid());
+    QCOMPARE(controller.errorMessage(), QString());
+    fakeClient.simulateCommunicationError("Connection refused");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Connection refused"));
+    QCOMPARE(communicationErrorSpy.count(), 1);
+    fakeClient.simulateCommunicationError("Connection refused");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Connection refused"));
+    QCOMPARE(communicationErrorSpy.count(), 1);
+}
+
+void AppControllerTest::clearsCommunicationErrorAfterReceivingStatus()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy communicationErrorSpy(
+        &controller,
+        &AppController::communicationErrorChanged
+        );
+    QVERIFY(communicationErrorSpy.isValid());
+    QCOMPARE(controller.errorMessage(), QString());
+    fakeClient.simulateCommunicationError("Connection refused");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Connection refused"));
+    QCOMPARE(communicationErrorSpy.count(), 1);
+
+    DeviceStatus firstStatus;
+    firstStatus.temperature = 25.00;
+    firstStatus.sensor_ok = true;
+    fakeClient.simulateStatusReceived(firstStatus);
+    QCOMPARE(controller.errorMessage(), QString());
+    QCOMPARE(communicationErrorSpy.count(), 2);
+}
+
+void AppControllerTest::updatesCommunicationErrorWhenMessageChanges()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+    QSignalSpy communicationErrorSpy(
+        &controller,
+        &AppController::communicationErrorChanged
+        );
+    QVERIFY(communicationErrorSpy.isValid());
+    QCOMPARE(controller.errorMessage(), QString());
+    fakeClient.simulateCommunicationError("Connection refused");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Connection refused"));
+    QCOMPARE(communicationErrorSpy.count(), 1);
+    fakeClient.simulateCommunicationError("Host not found");
+    QCOMPARE(controller.errorMessage(), QStringLiteral("Host not found"));
+    QCOMPARE(communicationErrorSpy.count(), 2);
+}
+
 QTEST_GUILESS_MAIN(AppControllerTest)

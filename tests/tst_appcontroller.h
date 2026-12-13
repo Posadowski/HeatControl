@@ -31,4 +31,8 @@ private slots:
     void detectsStaleStatusAfterTimeout();
     void clearsStaleStatusAfterReceivingNewStatus();
     void restartsStatusTimeoutAfterReceivingNewStatus();
+    void receivesCommunicationError();
+    void doesNotEmitCommunicationErrorChangedForSameMessage();
+    void clearsCommunicationErrorAfterReceivingStatus();
+    void updatesCommunicationErrorWhenMessageChanges();
 };

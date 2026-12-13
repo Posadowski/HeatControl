@@ -9,3 +9,8 @@ void FakeEsp32Client::simulateStatusReceived(const DeviceStatus &status)
 {
     emit statusReceived(status);
 }
+
+void FakeEsp32Client::simulateCommunicationError(const QString &message)
+{
+    emit communicationError(message);
+}

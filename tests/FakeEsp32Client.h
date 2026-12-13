@@ -18,6 +18,7 @@ public:
         return m_requestCount;
     }
     void simulateStatusReceived(const DeviceStatus &status);
+    void simulateCommunicationError(const QString &message);
 private:
     int m_requestCount = 0;
 };
