@@ -18,7 +18,7 @@ jobs:
             arch: win64_msvc2022_64
 
           - os: ubuntu-24.04
-            arch: gcc_64
+            arch: linux_gcc_64
 
     steps:
       - name: Checkout repository
@@ -54,6 +54,7 @@ jobs:
       
       - name: Debug Esp32ClientTests
         if: runner.os == 'Windows'
+        continue-on-error: true
         shell: pwsh
         run: |
           Write-Host "Checking executable..."
@@ -75,3 +76,9 @@ jobs:
         
       - name: Run tests
         run: ctest --test-dir build --build-config Release --output-on-failure
+        
+      - name: Show CTest log
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-Content .\build\Testing\Temporary\LastTest.log
