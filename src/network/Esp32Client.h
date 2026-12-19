@@ -2,6 +2,7 @@
 #include <QObject>
 #include <QNetworkAccessManager>
 #include <QUrl>
+#include <QTimer>
 #include "DeviceStatus.h"
 #include "IDeviceClient.h"
 
@@ -24,4 +25,6 @@ private:
     DeviceStatus m_status;
     bool m_requestPending = false;
     int m_timeout;
+    QTimer m_requestTimer;
+    bool m_requestTimedOut = false;
 };

@@ -12,7 +12,9 @@ namespace {
 Esp32Client::Esp32Client(const QUrl &baseUrl, const int timeout, QObject *parent)
     : IDeviceClient(parent),
     m_baseUrl(baseUrl),
-    m_timeout(timeout > 0 ? timeout : defaultRequestTimeout){
+    m_timeout(timeout > 0 ? timeout : defaultRequestTimeout)
+{
+    m_requestTimer.setSingleShot(true);
 }
 
 int Esp32Client::timeout() const{
@@ -27,11 +29,18 @@ void Esp32Client::requestStatus(){
     QUrl endpointUrl = m_baseUrl;
     endpointUrl.setPath(QStringLiteral("/api/status"));
     QNetworkRequest request(endpointUrl);
-    request.setTransferTimeout(m_timeout);
+    m_requestTimer.stop();
+    m_requestTimedOut = false;
     QNetworkReply *reply = m_networkManager.get(request);
+    QObject::connect(&m_requestTimer, &QTimer::timeout,
+                     reply, [this, reply]() {
+                         m_requestTimedOut = true;
+                         reply->abort();
+                     });
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply](){
+            m_requestTimer.stop();
             m_requestPending = false;
-            if(reply->error() == QNetworkReply::TimeoutError){
+            if(m_requestTimedOut){
                  emit communicationError("Request timed out");
             } else if (reply->error()) {
                 const QVariant statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
@@ -97,4 +106,5 @@ void Esp32Client::requestStatus(){
             reply->deleteLater();
         }
     );
+    m_requestTimer.start(m_timeout);
 }
