@@ -23,6 +23,10 @@ qt_add_executable(HeatControl
     src/main.cpp
 )
 
+set_target_properties(HeatControl PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+
 qt_add_qml_module(HeatControl
     URI HeatControl
     VERSION 1.0
