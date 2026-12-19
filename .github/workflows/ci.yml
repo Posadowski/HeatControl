@@ -17,7 +17,7 @@ jobs:
           - os: windows-latest
             arch: win64_msvc2022_64
 
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             arch: gcc_64
 
     steps:
@@ -35,7 +35,15 @@ jobs:
           version: '6.8.3'
           arch: ${{ matrix.arch }}
           setup-python: false
-
+          
+      - name: Upload Qt installation log
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aqtinstall-log
+          path: aqtinstall.log
+          if-no-files-found: warn
+          
       - name: Configure CMake
         run: >
           cmake -S . -B build
@@ -46,7 +54,13 @@ jobs:
       
       - name: Debug Esp32ClientTests
         if: runner.os == 'Windows'
-        run: .\build\Release\Esp32ClientTests.exe      
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
+          .\build\Release\Esp32ClientTests.exe -v2
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }     
         
       - name: Run tests
         run: ctest --test-dir build --build-config Release --output-on-failure
