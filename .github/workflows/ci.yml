@@ -27,7 +27,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.13.3'
+          python-version: '3.13'
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -43,6 +43,10 @@ jobs:
 
       - name: Build project
         run: cmake --build build --config Release --parallel
-
+      
+      - name: Debug Esp32ClientTests
+        if: runner.os == 'Windows'
+        run: .\build\Release\Esp32ClientTests.exe      
+        
       - name: Run tests
-        run: ctest --test-dir build -C Release -R Esp32ClientTests -VV
+        run: ctest --test-dir build --build-config Release --output-on-failure
