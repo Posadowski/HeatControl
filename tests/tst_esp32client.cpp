@@ -6,6 +6,11 @@
 
 #include "src/network/Esp32Client.h"
 
+void Esp32ClientTest::initTestCase()
+{
+    qRegisterMetaType<DeviceStatus>("DeviceStatus");
+}
+
 void Esp32ClientTest::receivesValidStatus()
 {
     QTcpServer server;
@@ -14,7 +19,6 @@ void Esp32ClientTest::receivesValidStatus()
         QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())
         );
     Esp32Client client(baseUrl);
-    qRegisterMetaType<DeviceStatus>("DeviceStatus");
 
     QSignalSpy statusSpy(
         &client,
@@ -214,7 +218,6 @@ void Esp32ClientTest::rejectsMalformedJson()
         QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())
         );
     Esp32Client client(baseUrl);
-    qRegisterMetaType<DeviceStatus>("DeviceStatus");
 
     QSignalSpy errorSpy(
         &client,
@@ -335,7 +338,6 @@ void Esp32ClientTest::ignoresRequestWhilePending()
         QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())
         );
     Esp32Client client(baseUrl);
-    qRegisterMetaType<DeviceStatus>("DeviceStatus");
 
     QSignalSpy statusSpy(
         &client,
@@ -388,6 +390,63 @@ void Esp32ClientTest::ignoresRequestWhilePending()
     QCOMPARE(status.sensor_ok, true);
     socket->disconnectFromHost();
     socket->deleteLater();
+}
+
+void Esp32ClientTest::changeTimeoutValue(){
+    Esp32Client client;
+    QCOMPARE(client.timeout(), 5000);
+
+    const QUrl baseUrl(
+        QStringLiteral("http://127.0.0.1")
+        );
+    Esp32Client client1(baseUrl, 1000);
+    QCOMPARE(client1.timeout(), 1000);
+}
+void Esp32ClientTest::invalidTimeoutUsesDefault(){
+    const QUrl baseUrl(
+        QStringLiteral("http://127.0.0.1")
+        );
+    Esp32Client client(baseUrl,0);
+    QCOMPARE(client.timeout(), 5000);
+
+    Esp32Client client1(baseUrl,-10);
+    QCOMPARE(client1.timeout(), 5000);
+}
+
+void Esp32ClientTest::handlesRequestTimeout(){
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    const QUrl baseUrl(
+        QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())
+        );
+    Esp32Client client(baseUrl,200);
+
+    QSignalSpy errorSpy(
+        &client,
+        &Esp32Client::communicationError
+        );
+
+    QVERIFY(errorSpy.isValid());
+
+    QSignalSpy statusSpy(
+        &client,
+        &Esp32Client::statusReceived
+        );
+    QVERIFY(statusSpy.isValid());
+
+    client.requestStatus();
+    QVERIFY(server.waitForNewConnection(3000));
+    QTcpSocket *socket = server.nextPendingConnection();
+    if (socket == nullptr) {
+        QFAIL("No pending connection available");
+    }
+    QVERIFY(socket->waitForReadyRead(3000));
+    const QByteArray request = socket->readAll();
+    QVERIFY(request.contains("GET /api/status"));
+    QTRY_COMPARE(errorSpy.count(), 1);
+    QCOMPARE(statusSpy.count(), 0);
+    QCOMPARE(errorSpy.at(0).at(0).toString(),
+             QStringLiteral("Request timed out"));
 }
 
 QTEST_GUILESS_MAIN(Esp32ClientTest)

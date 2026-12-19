@@ -1,16 +1,20 @@
 #include "Esp32Client.h"
 #include <cmath>
-#include <QObject>
 #include <QNetworkRequest>
-#include <QNetworkAccessManager>
 #include <QNetworkReply>
-#include <QString>
 #include <QJsonDocument>
 #include <QJsonObject>
 
-Esp32Client::Esp32Client(const QUrl &baseUrl, QObject *parent)
+constexpr int defaultRequestTimeout = 5000;
+
+Esp32Client::Esp32Client(const QUrl &baseUrl, const int timeout, QObject *parent)
     : IDeviceClient(parent),
-    m_baseUrl(baseUrl){
+    m_baseUrl(baseUrl),
+    m_timeout(timeout > 0 ? timeout : defaultRequestTimeout){
+}
+
+int Esp32Client::timeout() const{
+    return m_timeout;
 }
 
 void Esp32Client::requestStatus(){
@@ -21,10 +25,13 @@ void Esp32Client::requestStatus(){
     QUrl endpointUrl = m_baseUrl;
     endpointUrl.setPath(QStringLiteral("/api/status"));
     QNetworkRequest request(endpointUrl);
+    request.setTransferTimeout(m_timeout);
     QNetworkReply *reply = m_networkManager.get(request);
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply](){
             m_requestPending = false;
-            if (reply->error()) {
+            if(reply->error() == QNetworkReply::TimeoutError){
+                 emit communicationError("Request timed out");
+            } else if (reply->error()) {
                 const QVariant statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
                 qWarning() << "Response error code: " << statusCode;
                 emit communicationError(reply->errorString());
@@ -40,7 +47,7 @@ void Esp32Client::requestStatus(){
                     emit communicationError("JSON response is not an object");
                 } else {
                     const QJsonObject rootObj = doc.object();
-                    struct DeviceStatus tmpStatus;
+                    DeviceStatus tmpStatus;
                     bool allFieldsValid  = true;
 
                     const QJsonValue temperatureValue = rootObj.value(QStringLiteral("temperature"));
