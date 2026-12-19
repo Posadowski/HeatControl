@@ -5,7 +5,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-constexpr int defaultRequestTimeout = 5000;
+namespace {
+    constexpr int defaultRequestTimeout = 5000;
+}
 
 Esp32Client::Esp32Client(const QUrl &baseUrl, const int timeout, QObject *parent)
     : IDeviceClient(parent),
