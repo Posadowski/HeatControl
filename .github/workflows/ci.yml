@@ -52,7 +52,7 @@ jobs:
       - name: Build project
         run: cmake --build build --config Release --parallel
       
-            - name: Debug Esp32ClientTests
+      - name: Debug Esp32ClientTests
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
