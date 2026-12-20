@@ -140,7 +140,7 @@ jobs:
             sleep 30
           done
           exit 1
-s
+
       - name: Find Android APK files
         shell: bash
         run: |
@@ -173,6 +173,15 @@ s
           arch: x86_64
           script: |
             set -eu
-            "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-HeatControlTests" --make "cmake --build $PWD/build-android --target HeatControlTests_make_apk" --apk "$PWD/build-android/android-build-HeatControlTests/build/outputs/apk/debug/android-build-HeatControlTests-debug.apk" --serial emulator-5554 --show-logcat
-
-            "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-Esp32ClientTests" --make "cmake --build $PWD/build-android --target Esp32ClientTests_make_apk" --apk "$PWD/build-android/android-build-Esp32ClientTests/build/outputs/apk/debug/android-build-Esp32ClientTests-debug.apk" --serial emulator-5554 --show-logcat     
+            "$QT_HOST_PATH/bin/androidtestrunner" \
+              --path "$PWD/build-android/android-build-HeatControlTests" \
+              --make "for attempt in 1 2 3; do cmake --build $PWD/build-android --target HeatControlTests_make_apk --parallel && exit 0; echo 'Build failed, retrying in 30 seconds...'; sleep 30; done; exit 1"
+              --apk "$HEATCONTROL_TESTS_APK" \
+              --serial emulator-5554 \
+              --show-logcat
+            "$QT_HOST_PATH/bin/androidtestrunner" \
+              --path "$PWD/build-android/android-build-Esp32ClientTests" \
+              --make "for attempt in 1 2 3; do cmake --build $PWD/build-android --target Esp32ClientTests_make_apk --parallel && exit 0; echo 'Build failed, retrying in 30 seconds...'; sleep 30; done; exit 1"
+              --apk "$ESP32_CLIENT_TESTS_APK" \
+              --serial emulator-5554 \
+              --show-logcat
