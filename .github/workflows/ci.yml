@@ -88,7 +88,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
+        with:
+          packages: ''
+          cmdline-tools-version: 'latest'
+          
       - name: Install Android SDK packages
         run: |
           sdkmanager --install \
