@@ -72,3 +72,73 @@ jobs:
         shell: pwsh
         run: |
           Get-Content .\build\Testing\Temporary\LastTest.log
+  android:
+    name: Build and test (Android)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Install Qt for Android
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: linux
+          target: android
+          arch: android_x86_64
+
+      - name: Configure Android environment
+        run: |
+          echo "QT_ROOT_DIR=${{ steps.qt.outputs.qt-root-dir }}" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=${{ steps.qt.outputs.qt-host-path }}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          
+      - name: Configure CMake
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" \
+            -S . \
+            -B build-android \
+            -GNinja \
+            -DBUILD_TESTING=ON \
+            -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DANDROID_PLATFORM=android-36 \
+            -DQT_HOST_PATH="$QT_HOST_PATH"
+
+      - name: Build Android application
+        run: |
+          cmake --build build-android \
+            --target HeatControl_make_apk \
+            --parallel
+
+      - name: Run Android tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          script: |
+            set -euo pipefail
+            "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-HeatControlTests" --make "cmake --build $PWD/build-android --target HeatControlTests_make_apk" --apk "$PWD/build-android/android-build-HeatControlTests/build/outputs/apk/debug/android-build-HeatControlTests-debug.apk" --serial emulator-5554 --show-logcat
+
+            "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-Esp32ClientTests" --make "cmake --build $PWD/build-android --target Esp32ClientTests_make_apk" --apk "$PWD/build-android/android-build-Esp32ClientTests/build/outputs/apk/debug/android-build-Esp32ClientTests-debug.apk" --serial emulator-5554 --show-logcat     
