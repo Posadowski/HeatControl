@@ -150,7 +150,7 @@ jobs:
           target: google_apis
           arch: x86_64
           script: |
-            set -euo pipefail
+            set -eu
             "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-HeatControlTests" --make "cmake --build $PWD/build-android --target HeatControlTests_make_apk" --apk "$PWD/build-android/android-build-HeatControlTests/build/outputs/apk/debug/android-build-HeatControlTests-debug.apk" --serial emulator-5554 --show-logcat
 
             "$QT_HOST_PATH/bin/androidtestrunner" --path "$PWD/build-android/android-build-Esp32ClientTests" --make "cmake --build $PWD/build-android --target Esp32ClientTests_make_apk" --apk "$PWD/build-android/android-build-Esp32ClientTests/build/outputs/apk/debug/android-build-Esp32ClientTests-debug.apk" --serial emulator-5554 --show-logcat     
