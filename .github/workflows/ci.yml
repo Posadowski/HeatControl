@@ -130,14 +130,31 @@ jobs:
 
       - name: Build Android application
         run: |
-          cmake --build build-android \
-            --target HeatControl_make_apk \
-            --parallel
-
+          for attempt in 1 2 3; do
+            if cmake --build build-android \
+              --target HeatControl_make_apk \
+              --parallel; then
+              exit 0
+            fi
+            echo "Build failed (attempt $attempt/3). Retrying in 30 seconds..."
+            sleep 30
+          done
+          exit 1
+s
       - name: Find Android APK files
+        shell: bash
         run: |
-          echo "Searching for generated APK files..."
-          find build-android -type f -name "*.apk" -print
+          HEATCONTROL_TESTS_APK=$(find build-android -type f -name "android-build-HeatControlTests-debug.apk" -print -quit)
+          ESP32_CLIENT_TESTS_APK=$(find build-android -type f -name "android-build-Esp32ClientTests-debug.apk" -print -quit)
+          if [ -z "$HEATCONTROL_TESTS_APK" ] || [ -z "$ESP32_CLIENT_TESTS_APK" ]; then
+            echo "Not all required APKs were found."
+            find build-android -type f -name "*.apk" -print
+            exit 1
+          fi
+          echo "HEATCONTROL_TESTS_APK=$GITHUB_WORKSPACE/$HEATCONTROL_TESTS_APK" >> "$GITHUB_ENV"
+          echo "ESP32_CLIENT_TESTS_APK=$GITHUB_WORKSPACE/$ESP32_CLIENT_TESTS_APK" >> "$GITHUB_ENV"
+          echo "HeatControlTests APK: $HEATCONTROL_TESTS_APK"
+          echo "Esp32ClientTests APK: $ESP32_CLIENT_TESTS_APK"
 
       - name: Enable KVM
         run: |
