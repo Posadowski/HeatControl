@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eu
 
 test_targets_file="build-android/android-test-targets.txt"
 
