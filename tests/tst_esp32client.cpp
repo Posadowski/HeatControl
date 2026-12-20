@@ -449,4 +449,13 @@ void Esp32ClientTest::handlesRequestTimeout(){
              QStringLiteral("Request timed out"));
 }
 
-QTEST_GUILESS_MAIN(Esp32ClientTest)
+int main(int argc, char *argv[])
+{
+#ifdef Q_OS_ANDROID
+    qputenv("QT_ANDROID_NO_EXIT_CALL", "1");
+#endif
+
+    QCoreApplication app(argc, argv);
+    Esp32ClientTest test;
+    return QTest::qExec(&test, argc, argv);
+}

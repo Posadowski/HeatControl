@@ -1,4 +1,5 @@
 #include "tst_appcontroller.h"
+#include <QCoreApplication>
 #include <QtTest>
 #include <QSignalSpy>
 
@@ -614,4 +615,13 @@ void AppControllerTest::updatesCommunicationErrorWhenMessageChanges()
     QCOMPARE(communicationErrorSpy.count(), 2);
 }
 
-QTEST_GUILESS_MAIN(AppControllerTest)
+int main(int argc, char *argv[])
+{
+#ifdef Q_OS_ANDROID
+    qputenv("QT_ANDROID_NO_EXIT_CALL", "1");
+#endif
+
+    QCoreApplication app(argc, argv);
+    AppControllerTest test;
+    return QTest::qExec(&test, argc, argv);
+}

@@ -68,6 +68,7 @@ if(BUILD_TESTING)
         PRIVATE
             Qt6::Test
             Qt6::Network
+            Qt6::Gui
     )
 
     add_test(NAME HeatControlTests COMMAND HeatControlTests)
@@ -90,6 +91,7 @@ if(BUILD_TESTING)
         PRIVATE
             Qt6::Test
             Qt6::Network
+            Qt6::Gui
     )
 
     add_test(NAME Esp32ClientTests COMMAND Esp32ClientTests)
