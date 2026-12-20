@@ -128,33 +128,15 @@ jobs:
             -DANDROID_PLATFORM=android-28 \
             -DQT_HOST_PATH="$QT_HOST_PATH"
 
-      - name: Build Android application
+      - name: Build Android application and tests
         run: |
-          for attempt in 1 2 3; do
-            if cmake --build build-android \
-              --target HeatControl_make_apk \
-              --parallel; then
-              exit 0
-            fi
-            echo "Build failed (attempt $attempt/3). Retrying in 30 seconds..."
-            sleep 30
-          done
-          exit 1
+          cmake --build build-android \
+            --target HeatControl_make_apk \
+            --parallel
 
-      - name: Find Android APK files
-        shell: bash
-        run: |
-          HEATCONTROL_TESTS_APK=$(find build-android -type f -name "android-build-HeatControlTests-debug.apk" -print -quit)
-          ESP32_CLIENT_TESTS_APK=$(find build-android -type f -name "android-build-Esp32ClientTests-debug.apk" -print -quit)
-          if [ -z "$HEATCONTROL_TESTS_APK" ] || [ -z "$ESP32_CLIENT_TESTS_APK" ]; then
-            echo "Not all required APKs were found."
-            find build-android -type f -name "*.apk" -print
-            exit 1
-          fi
-          echo "HEATCONTROL_TESTS_APK=$GITHUB_WORKSPACE/$HEATCONTROL_TESTS_APK" >> "$GITHUB_ENV"
-          echo "ESP32_CLIENT_TESTS_APK=$GITHUB_WORKSPACE/$ESP32_CLIENT_TESTS_APK" >> "$GITHUB_ENV"
-          echo "HeatControlTests APK: $HEATCONTROL_TESTS_APK"
-          echo "Esp32ClientTests APK: $ESP32_CLIENT_TESTS_APK"
+          cmake --build build-android \
+            --target HeatControlTestApks \
+            --parallel
 
       - name: Enable KVM
         run: |
@@ -173,15 +155,29 @@ jobs:
           arch: x86_64
           script: |
             set -eu
-            "$QT_HOST_PATH/bin/androidtestrunner" \
-              --path "$PWD/build-android/android-build-HeatControlTests" \
-              --make "for attempt in 1 2 3; do cmake --build $PWD/build-android --target HeatControlTests_make_apk --parallel && exit 0; echo 'Build failed, retrying in 30 seconds...'; sleep 30; done; exit 1"
-              --apk "$HEATCONTROL_TESTS_APK" \
-              --serial emulator-5554 \
-              --show-logcat
-            "$QT_HOST_PATH/bin/androidtestrunner" \
-              --path "$PWD/build-android/android-build-Esp32ClientTests" \
-              --make "for attempt in 1 2 3; do cmake --build $PWD/build-android --target Esp32ClientTests_make_apk --parallel && exit 0; echo 'Build failed, retrying in 30 seconds...'; sleep 30; done; exit 1"
-              --apk "$ESP32_CLIENT_TESTS_APK" \
-              --serial emulator-5554 \
-              --show-logcat
+            test_targets_file="build-android/android-test-targets.txt"
+            if [ ! -s "$test_targets_file" ]; then
+              echo "Android test targets file is missing or empty: $test_targets_file"
+              exit 1
+            fi
+            while IFS= read -r test_target; do
+              [ -n "$test_target" ] || continue
+              echo "Running Android tests: $test_target"
+              gradle_project="$PWD/build-android/android-build-$test_target"
+              apk=$(find "$gradle_project" \
+                -type f \
+                -path '*/outputs/apk/debug/*' \
+                -name "android-build-${test_target}-debug.apk" \
+                -print -quit)
+              if [ -z "$apk" ]; then
+                echo "APK not found for $test_target"
+                exit 1
+              fi
+              echo "APK: $apk"
+              "$QT_HOST_PATH/bin/androidtestrunner" \
+                --path "$gradle_project" \
+                --make "cmake --build $PWD/build-android --target ${test_target}_make_apk --parallel" \
+                --apk "$apk" \
+                --serial emulator-5554 \
+                --show-logcat
+            done < "$test_targets_file"

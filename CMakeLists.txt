@@ -13,10 +13,6 @@ include(CTest)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network)
 
-if(BUILD_TESTING)
-    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
-endif()
-
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(HeatControl
@@ -48,7 +44,38 @@ target_link_libraries(HeatControl
 )
 
 if(BUILD_TESTING)
-    qt_add_executable(HeatControlTests
+
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+
+    function(add_heatcontrol_test target)
+        qt_add_executable(${target}
+            ${ARGN}
+        )
+
+        target_include_directories(${target}
+            PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}
+        )
+
+        target_link_libraries(${target}
+            PRIVATE
+                Qt6::Test
+                Qt6::Network
+                Qt6::Gui
+        )
+
+        add_test(
+            NAME ${target}
+            COMMAND ${target}
+        )
+
+        set_property(
+            GLOBAL APPEND
+            PROPERTY HEATCONTROL_TEST_TARGETS ${target}
+        )
+    endfunction()
+
+    add_heatcontrol_test(HeatControlTests
         tests/tst_appcontroller.cpp
         tests/tst_appcontroller.h
         src/app/AppController.h
@@ -59,21 +86,7 @@ if(BUILD_TESTING)
         tests/FakeEsp32Client.cpp
     )
 
-    target_include_directories(HeatControlTests
-        PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}
-    )
-
-    target_link_libraries(HeatControlTests
-        PRIVATE
-            Qt6::Test
-            Qt6::Network
-            Qt6::Gui
-    )
-
-    add_test(NAME HeatControlTests COMMAND HeatControlTests)
-
-    qt_add_executable(Esp32ClientTests
+    add_heatcontrol_test(Esp32ClientTests
         tests/tst_esp32client.cpp
         tests/tst_esp32client.h
         src/network/DeviceStatus.h
@@ -82,17 +95,30 @@ if(BUILD_TESTING)
         src/network/IDeviceClient.h
     )
 
-    target_include_directories(Esp32ClientTests
-        PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}
-    )
+    if(ANDROID)
+        get_property(
+            TEST_TARGETS
+            GLOBAL
+            PROPERTY HEATCONTROL_TEST_TARGETS
+        )
 
-    target_link_libraries(Esp32ClientTests
-        PRIVATE
-            Qt6::Test
-            Qt6::Network
-            Qt6::Gui
-    )
+        set(TEST_APK_TARGETS)
 
-    add_test(NAME Esp32ClientTests COMMAND Esp32ClientTests)
+        foreach(test_target IN LISTS TEST_TARGETS)
+            list(APPEND TEST_APK_TARGETS
+                "${test_target}_make_apk"
+            )
+        endforeach()
+		
+		add_custom_target(HeatControlTestApks
+			DEPENDS ${TEST_APK_TARGETS}
+		)
+
+        string(REPLACE ";" "\n" TEST_TARGETS_FILE_CONTENT "${TEST_TARGETS}")
+
+        file(WRITE
+            "${CMAKE_BINARY_DIR}/android-test-targets.txt"
+            "${TEST_TARGETS_FILE_CONTENT}\n"
+        )
+    endif()
 endif()
