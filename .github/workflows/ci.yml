@@ -157,10 +157,10 @@ jobs:
           script: |
             set -eu
             test_targets_file="build-android/android-test-targets.txt"
-            if [ ! -s "$test_targets_file" ]; then
+            test -s "$test_targets_file" || {
               echo "Android test targets file is missing or empty: $test_targets_file"
               exit 1
-            fi
+            }
             while IFS= read -r test_target; do
               [ -n "$test_target" ] || continue
               echo "Running Android tests: $test_target"
@@ -170,10 +170,10 @@ jobs:
                 -path '*/outputs/apk/debug/*' \
                 -name "android-build-${test_target}-debug.apk" \
                 -print -quit)
-              if [ -z "$apk" ]; then
+              test -n "$apk" || {
                 echo "APK not found for $test_target"
                 exit 1
-              fi
+              }
               echo "APK: $apk"
               "$QT_HOST_PATH/bin/androidtestrunner" \
                 --path "$gradle_project" \
@@ -182,3 +182,4 @@ jobs:
                 --serial emulator-5554 \
                 --show-logcat
             done < "$test_targets_file"
+            
