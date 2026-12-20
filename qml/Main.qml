@@ -1,89 +1,183 @@
+
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 
 Window {
+    id: root
+
     width: 900
     height: 600
 
     visible: true
     title: "HeatControl"
-
     color: "#20242b"
 
-    Column {
-        anchors.centerIn: parent
-        spacing: 15
+    Flickable {
+        id: flickable
 
-        Text {
-            text: !appController.statusAvailable ? "Oczekiwanie na dane…"
-                  : appController.statusStale    ? "Brak aktualizacji"
-                  : "Połączono"
+        anchors.fill: parent
 
-            color: !appController.statusAvailable ? "white"
-                   : appController.statusStale    ? "yellow"
-                   : "lightgreen" // kolor dla stanu „Połączono”
+        clip: true
+        contentWidth: width
+        contentHeight: contentColumn.implicitHeight
 
-            font.pixelSize: 24
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
+        boundsBehavior: Flickable.StopAtBounds
 
-        Text {
-            text: appController.temperatureValid
-                  ? "Temperatura: " + appController.temperature.toFixed(2) + " °C"
-                  : "Temperatura: brak prawidłowego pomiaru"
+        Column {
+            id: contentColumn
 
-            color: "white"
-            font.pixelSize: 28
-            horizontalAlignment: Text.AlignHCenter
-            visible: appController.statusAvailable
-        }
+            width: Math.min(flickable.width, 650)
+            x: (flickable.width - width) / 2
 
-        Text {
-            text: "Zadana Temperatura: " + appController.targetTemperature.toFixed(2) + " °C"
-            color: "white"
-            font.pixelSize: 28
-            horizontalAlignment: Text.AlignHCenter
-            visible: appController.statusAvailable
-        }
+            spacing: Math.max(12, Math.min(20, width * 0.035))
 
-        Text {
-            text: "Grzałka jest: " + (appController.heaterEnabled ? "Włączona" : "Wyłączona")
-            color: "white"
-            font.pixelSize: 28
-            horizontalAlignment: Text.AlignHCenter
-            visible: appController.statusAvailable
-        }
+            Item {
+                width: 1
+                height: 12
+            }
 
-        Text {
-            text: "Sensor: " + (appController.sensorOk ? "Sprawny" : "Błąd")
-            color: "white"
-            font.pixelSize: 28
-            horizontalAlignment: Text.AlignHCenter
-            visible: appController.statusAvailable
-        }
-        Text {
-            text: appController.errorMessage
-            color: "#ff5555"
-            font.pixelSize: 16
-        }
-        Button {
-            contentItem: Text {
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: !appController.statusAvailable ? "Oczekiwanie na dane…"
+                      : appController.statusStale ? "Brak aktualizacji"
+                      : "Połączono"
+
+                color: !appController.statusAvailable ? "white"
+                       : appController.statusStale ? "yellow"
+                       : "lightgreen"
+
+                font.pixelSize: Math.max(18, Math.min(26, root.width * 0.06))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: appController.temperatureValid
+                      ? "Temperatura: " + appController.temperature.toFixed(2) + " °C"
+                      : "Temperatura: brak prawidłowego pomiaru"
+
+                color: "white"
+                font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+
+                visible: appController.statusAvailable
+            }
+
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: "Zadana temperatura: " +
+                      appController.targetTemperature.toFixed(2) + " °C"
+
+                color: "white"
+                font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+
+                visible: appController.statusAvailable
+            }
+
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: "Grzałka jest: " +
+                      (appController.heaterEnabled ? "Włączona" : "Wyłączona")
+
+                color: "white"
+                font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+
+                visible: appController.statusAvailable
+            }
+
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: "Sensor: " +
+                      (appController.sensorOk ? "Sprawny" : "Błąd")
+
+                color: "white"
+                font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+
+                visible: appController.statusAvailable
+            }
+
+            Text {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: appController.errorMessage
+
+                color: "#ff5555"
+                font.pixelSize: 16
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Button {
+                id: requestButton
+
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
                 text: "Odczytaj status"
-                color: "black"
+
+                contentItem: Text {
+                    text: requestButton.text
+                    font: requestButton.font
+                    color: "black"
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+
+                onClicked: appController.requestStatus()
             }
-            onClicked: {
-                appController.requestStatus()
+
+            Button {
+                id: monitoringButton
+
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: (appController.monitoring ? "Zatrzymaj" : "Wznów")
+                      + " monitorowanie"
+
+                contentItem: Text {
+                    text: monitoringButton.text
+                    font: monitoringButton.font
+                    color: "black"
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+
+                onClicked: {
+                    if (appController.monitoring)
+                        appController.stopMonitoring()
+                    else
+                        appController.startMonitoring()
+                }
             }
-        }
-        Button {
-            contentItem: Text {
-                text: (appController.monitoring ? "Zatrzymaj" : "Wznów") + " monitorowanie"
-                color: "black"
-            }
-            onClicked: {
-                (appController.monitoring ? appController.stopMonitoring() : appController.startMonitoring())
+
+            Item {
+                width: 1
+                height: 12
             }
         }
     }
