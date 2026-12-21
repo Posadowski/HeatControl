@@ -14,4 +14,9 @@ private slots:
     void restoresSavedDarkMode();
     void savesDarkMode();
     void emitsSignalOnlyWhenChanged();
+    void defaultLanguage();
+    void restoresSavedLanguage();
+    void savesLanguage();
+    void ignoresEmptyLanguage();
+    void emitsLanguageSignalOnlyWhenChanged();
 };

@@ -102,4 +102,12 @@
         <translation>Wznów monitorowanie</translation>
     </message>
 </context>
+<context>
+    <name>TranslationManager</name>
+    <message>
+        <location filename="../src/app/translationmanager.cpp" line="21"/>
+        <source>System default</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
 </TS>

@@ -49,11 +49,17 @@ qt_add_qml_module(HeatControl
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
+        src/app/TranslationManager.h
+        src/app/TranslationManager.cpp
+)
+
+file(GLOB TRANSLATION_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/HeatControl_*.ts"
 )
 
 qt_add_translations(HeatControl
     TS_FILES
-        translations/HeatControl_pl.ts
+        ${TRANSLATION_FILES}
     RESOURCE_PREFIX "/i18n"
 )
 
@@ -141,6 +147,13 @@ if(BUILD_TESTING)
         tests/tst_appsettings.h
         src/app/AppSettings.h
         src/app/AppSettings.cpp
+    )
+
+    add_heatcontrol_test(TranslationManagerTests
+        tests/tst_translationmanager.cpp
+        tests/tst_translationmanager.h
+        src/app/TranslationManager.cpp
+        src/app/TranslationManager.h
     )
 
 	get_property(

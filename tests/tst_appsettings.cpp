@@ -74,6 +74,72 @@ void AppSettingsTest::emitsSignalOnlyWhenChanged()
     QCOMPARE(spy.count(), 1);
 }
 
+void AppSettingsTest::defaultLanguage()
+{
+    AppSettings settings;
+
+    QCOMPARE(settings.language(), QString("system"));
+}
+
+void AppSettingsTest::restoresSavedLanguage()
+{
+    QSettings storedSettings;
+    storedSettings.setValue("general/language", "pl");
+    storedSettings.sync();
+
+    AppSettings settings;
+
+    QCOMPARE(settings.language(), QString("pl"));
+}
+
+void AppSettingsTest::savesLanguage()
+{
+    AppSettings appSettings;
+
+    appSettings.setLanguage("pl");
+
+    QSettings storedSettings;
+    storedSettings.sync();
+
+    QCOMPARE(
+        storedSettings.value("general/language").toString(),
+        QString("pl")
+        );
+}
+
+void AppSettingsTest::ignoresEmptyLanguage()
+{
+    AppSettings settings;
+
+    settings.setLanguage("");
+
+    QCOMPARE(settings.language(), QString("system"));
+
+    QSettings storedSettings;
+
+    QCOMPARE(
+        storedSettings.value("general/language", "system").toString(),
+        QString("system")
+        );
+}
+
+void AppSettingsTest::emitsLanguageSignalOnlyWhenChanged()
+{
+    AppSettings settings;
+    QSignalSpy spy(&settings, &AppSettings::languageChanged);
+
+    QVERIFY(spy.isValid());
+
+    settings.setLanguage("pl");
+    QCOMPARE(spy.count(), 1);
+
+    settings.setLanguage("pl");
+    QCOMPARE(spy.count(), 1);
+
+    settings.setLanguage("en");
+    QCOMPARE(spy.count(), 2);
+}
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_ANDROID
