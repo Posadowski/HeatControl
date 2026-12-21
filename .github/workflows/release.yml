@@ -193,6 +193,10 @@ jobs:
             -h 256 \
             "$GITHUB_WORKSPACE/package/linux/heatcontrol.svg" \
             -o "$GITHUB_WORKSPACE/heatcontrol.png"
+          cp "$GITHUB_WORKSPACE/heatcontrol.png" \
+            "$GITHUB_WORKSPACE/AppDir/heatcontrol.png"
+          ln -sf heatcontrol.png \
+            "$GITHUB_WORKSPACE/AppDir/.DirIcon"
           cd dist
           "${{ steps.linuxdeploy.outputs.linuxdeploy }}" \
             --appdir "$GITHUB_WORKSPACE/AppDir" \
