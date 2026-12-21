@@ -5,6 +5,8 @@
 #include <QQmlContext>
 #include <QObject>
 #include <QQuickStyle>
+#include <QLocale>
+#include <QTranslator>
 #include <cstdlib>
 
 #include "src/app/AppController.h"
@@ -16,6 +18,13 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName("HeatControl");
     QCoreApplication::setApplicationName("HeatControl");
+    QTranslator translator;
+
+    if (QLocale::system().language() == QLocale::Polish) {
+        if (translator.load(":/i18n/HeatControl_pl.qm")) {
+            app.installTranslator(&translator);
+        }
+    }
     AppSettings appSettings;
     Esp32Client esp32Client;
     AppController appController(&esp32Client);

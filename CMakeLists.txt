@@ -11,7 +11,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network QuickControls2)
+find_package(Qt6 6.8 REQUIRED COMPONENTS
+    Quick
+    Network
+    QuickControls2
+    LinguistTools
+)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -44,6 +49,12 @@ qt_add_qml_module(HeatControl
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
+)
+
+qt_add_translations(HeatControl
+    TS_FILES
+        translations/HeatControl_pl.ts
+    RESOURCE_PREFIX "/i18n"
 )
 
 target_link_libraries(HeatControl

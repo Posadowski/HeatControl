@@ -4,6 +4,7 @@
 #include <QNetworkReply>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QCoreApplication>
 
 namespace {
     constexpr int defaultRequestTimeout = 5000;
@@ -41,7 +42,7 @@ void Esp32Client::requestStatus(){
             m_requestTimer.stop();
             m_requestPending = false;
             if(m_requestTimedOut){
-                 emit communicationError("Request timed out");
+                 emit communicationError(QCoreApplication::translate("Esp32Client", "Request timed out"));
             } else if (reply->error()) {
                 const QVariant statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
                 qWarning() << "Response error code: " << statusCode;
@@ -99,7 +100,7 @@ void Esp32Client::requestStatus(){
                         m_status = tmpStatus;
                         emit statusReceived(m_status);
                     } else {
-                        emit communicationError(QStringLiteral("Invalid or missing fields in JSON response"));
+                        emit communicationError(QCoreApplication::translate("Esp32Client", "Invalid or missing fields in JSON response"));
                     }
                 }
             }

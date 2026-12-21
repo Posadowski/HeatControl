@@ -35,7 +35,7 @@ Window {
                 height: 48
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: theme.darkMode ? "Włącz jasny motyw" : "Włącz ciemny motyw"
+                text: theme.darkMode ? qsTr("Enable light theme") : qsTr("Enable dark theme")
 
                 background: Rectangle {
                     color: theme.buttonBackground
@@ -68,9 +68,9 @@ Window {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: !appController.statusAvailable ? "Oczekiwanie na dane…"
-                      : appController.statusStale ? "Brak aktualizacji"
-                      : "Połączono"
+                text: !appController.statusAvailable ? qsTr("Waiting for data…")
+                      : appController.statusStale ? qsTr("No recent updates")
+                      : qsTr("Connected")
 
                 color: !appController.statusAvailable ? theme.text
                        : appController.statusStale ? theme.warning
@@ -86,8 +86,8 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 text: appController.temperatureValid
-                      ? "Temperatura: " + appController.temperature.toFixed(2) + " °C"
-                      : "Temperatura: brak prawidłowego pomiaru"
+                      ? qsTr("Temperature: %1 °C").arg(appController.temperature.toFixed(2))
+                      : qsTr("Temperature: invalid reading")
 
                 color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -101,8 +101,8 @@ Window {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: "Zadana temperatura: " +
-                      appController.targetTemperature.toFixed(2) + " °C"
+                text: qsTr("Target temperature: %1 °C")
+                      .arg(appController.targetTemperature.toFixed(2))
 
                 color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -116,8 +116,8 @@ Window {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: "Grzałka jest: " +
-                      (appController.heaterEnabled ? "Włączona" : "Wyłączona")
+                text: qsTr("Heater: %1")
+                      .arg(appController.heaterEnabled ? qsTr("On") : qsTr("Off"))
 
                 color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -131,8 +131,8 @@ Window {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: "Sensor: " +
-                      (appController.sensorOk ? "Sprawny" : "Błąd")
+                text: qsTr("Sensor: %1")
+                      .arg(appController.sensorOk ? qsTr("OK") : qsTr("Error"))
 
                 color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -161,7 +161,7 @@ Window {
                 height: 48
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: "Odczytaj status"
+                text: qsTr("Read status")
                 background: Rectangle {
                     color: theme.buttonBackground
                     border.color: theme.buttonBorder
@@ -186,8 +186,9 @@ Window {
                 height: 48
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: (appController.monitoring ? "Zatrzymaj" : "Wznów")
-                      + " monitorowanie"
+                text: appController.monitoring
+                      ? qsTr("Stop monitoring")
+                      : qsTr("Resume monitoring")
                 background: Rectangle {
                     color: theme.buttonBackground
                     border.color: theme.buttonBorder
