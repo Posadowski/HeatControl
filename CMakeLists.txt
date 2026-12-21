@@ -19,6 +19,12 @@ qt_add_executable(HeatControl
     src/main.cpp
 )
 
+if(IOS)
+    set_target_properties(HeatControl PROPERTIES
+        MACOSX_BUNDLE TRUE
+    )
+endif()
+
 set_target_properties(HeatControl PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
@@ -51,6 +57,12 @@ if(BUILD_TESTING)
         qt_add_executable(${target}
             ${ARGN}
         )
+		
+		if(IOS)
+            set_target_properties(${target} PROPERTIES
+                MACOSX_BUNDLE TRUE
+            )
+        endif()
 
         target_include_directories(${target}
             PRIVATE

@@ -168,6 +168,10 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode.app
           xcodebuild -version
           xcodebuild -showsdks
+          
+      - name: Install universal iOS platform
+        run: |
+          xcodebuild -downloadPlatform iOS -architectureVariant universal
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -194,14 +198,14 @@ jobs:
             -S . \
             -B build-ios \
             -G Xcode \
-            -DBUILD_TESTING=OFF \
-            -DQT_HOST_PATH="$QT_HOST_PATH"
+            -DBUILD_TESTING=ON \
+            -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=x86_64
             
-      - name: Build iOS application
+      - name: Build iOS application and tests
         run: |
           cmake --build build-ios \
-            --config Release \
+            --config Debug \
             --parallel \
             -- \
             CODE_SIGNING_ALLOWED=NO
- 
