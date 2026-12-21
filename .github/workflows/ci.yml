@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-test:
+  desktop:
     name: Build and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
 
@@ -155,4 +155,32 @@ jobs:
           target: google_apis
           arch: x86_64
           script: bash .github/scripts/run-android-tests.sh
-            
+  ios:
+    name: Build and test (IOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode.app
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          
+      - name: Install Qt for iOS
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: mac
+          target: ios
+          arch: ios
+
+ 
