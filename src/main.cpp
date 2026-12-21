@@ -8,11 +8,15 @@
 #include <cstdlib>
 
 #include "src/app/AppController.h"
+#include "src/app/AppSettings.h"
 #include "src/network/Esp32Client.h"
 int main(int argc, char *argv[])
 {
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("HeatControl");
+    QCoreApplication::setApplicationName("HeatControl");
+    AppSettings appSettings;
     Esp32Client esp32Client;
     AppController appController(&esp32Client);
     QQmlApplicationEngine engine;
@@ -26,6 +30,7 @@ int main(int argc, char *argv[])
         Qt::QueuedConnection
     );
     engine.rootContext()->setContextProperty("appController", &appController);
+    engine.rootContext()->setContextProperty("appSettings", &appSettings);
     engine.loadFromModule("HeatControl", "Main");
     appController.startMonitoring();
     return app.exec();

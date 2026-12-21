@@ -38,6 +38,8 @@ qt_add_qml_module(HeatControl
     SOURCES
         src/app/AppController.h
         src/app/AppController.cpp
+        src/app/AppSettings.h
+        src/app/AppSettings.cpp
         src/network/DeviceStatus.h
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
@@ -121,6 +123,13 @@ if(BUILD_TESTING)
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
+    )
+
+    add_heatcontrol_test(AppSettingsTests
+        tests/tst_appsettings.cpp
+        tests/tst_appsettings.h
+        src/app/AppSettings.h
+        src/app/AppSettings.cpp
     )
 
 	get_property(

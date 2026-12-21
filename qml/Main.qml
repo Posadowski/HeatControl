@@ -7,6 +7,7 @@ Window {
     id: root
     Theme {
         id: theme
+        darkMode: appSettings.darkMode
     }
     width: 900
     height: 600
@@ -50,7 +51,7 @@ Window {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                onClicked: theme.darkMode = !theme.darkMode
+                onClicked: appSettings.darkMode = !appSettings.darkMode
             }
 
             width: Math.min(flickable.width, 650)
