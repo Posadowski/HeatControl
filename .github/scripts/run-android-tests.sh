@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-test_targets_file="build-android/android-test-targets.txt"
+test_targets_file="build-android/test-targets.txt"
 
 if [[ ! -s "$test_targets_file" ]]; then
     echo "Android test targets file is missing or empty: $test_targets_file"

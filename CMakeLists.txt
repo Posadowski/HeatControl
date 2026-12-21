@@ -106,14 +106,21 @@ if(BUILD_TESTING)
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
     )
+	
+	get_property(
+		TEST_TARGETS
+		GLOBAL
+		PROPERTY HEATCONTROL_TEST_TARGETS
+		)
+
+	string(REPLACE ";" "\n" TEST_TARGETS_FILE_CONTENT "${TEST_TARGETS}")
+
+	file(WRITE
+		"${CMAKE_BINARY_DIR}/test-targets.txt"
+		"${TEST_TARGETS_FILE_CONTENT}\n"
+	)
 
     if(ANDROID)
-        get_property(
-            TEST_TARGETS
-            GLOBAL
-            PROPERTY HEATCONTROL_TEST_TARGETS
-        )
-
         set(TEST_APK_TARGETS)
 
         foreach(test_target IN LISTS TEST_TARGETS)
@@ -125,12 +132,5 @@ if(BUILD_TESTING)
 		add_custom_target(HeatControlTestApks
 			DEPENDS ${TEST_APK_TARGETS}
 		)
-
-        string(REPLACE ";" "\n" TEST_TARGETS_FILE_CONTENT "${TEST_TARGETS}")
-
-        file(WRITE
-            "${CMAKE_BINARY_DIR}/android-test-targets.txt"
-            "${TEST_TARGETS_FILE_CONTENT}\n"
-        )
     endif()
 endif()
