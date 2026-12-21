@@ -38,6 +38,8 @@ qt_add_qml_module(HeatControl
     SOURCES
         src/app/AppController.h
         src/app/AppController.cpp
+        src/app/AppSettings.h
+        src/app/AppSettings.cpp
         src/network/DeviceStatus.h
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
