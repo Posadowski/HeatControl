@@ -168,10 +168,6 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode.app
           xcodebuild -version
           xcodebuild -showsdks
-          
-      - name: Install universal iOS platform
-        run: |
-          xcodebuild -downloadPlatform iOS -architectureVariant universal
 
       - name: Set up Python
         uses: actions/setup-python@v6
