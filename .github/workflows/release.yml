@@ -123,22 +123,19 @@ jobs:
       - name: Rename Android APK
         run: |
           mkdir -p dist
-          mapfile -t apk_files < <(
-            find build-android -type f -name "*.apk"
-          )
-          if [ "${#apk_files[@]}" -ne 1 ]; then
-            echo "Expected exactly one APK, found ${#apk_files[@]}."
-            printf '%s\n' "${apk_files[@]}"
+          apk_file="build-android/android-build-HeatControl/HeatControl.apk"
+          if [ ! -f "$apk_file" ]; then
+            echo "Android APK not found: $apk_file"
             exit 1
           fi
-          cp "${apk_files[0]}" dist/HeatControl-Android-arm64-v8a.apk
+          cp "$apk_file" dist/HeatControl-Android-arm64-v8a.apk
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
           name: HeatControl-Android-arm64-v8a
           path: dist/HeatControl-Android-arm64-v8a.apk
-          if-no-files-found: error          
+          if-no-files-found: error
   linux:
     name: Build Linux AppImage
     runs-on: ubuntu-24.04
@@ -181,17 +178,27 @@ jobs:
           arch: x64
           plugins: qt appimage
 
+      - name: Install SVG conversion tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes librsvg2-bin
+
       - name: Build AppImage
         run: |
           export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/qml"
           export APPIMAGE_EXTRACT_AND_RUN=1
           mkdir -p dist
+          rsvg-convert \
+            -w 256 \
+            -h 256 \
+            "$GITHUB_WORKSPACE/package/linux/heatcontrol.svg" \
+            -o "$GITHUB_WORKSPACE/heatcontrol.png"
           cd dist
           "${{ steps.linuxdeploy.outputs.linuxdeploy }}" \
             --appdir "$GITHUB_WORKSPACE/AppDir" \
             --executable "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControl" \
             --desktop-file "$GITHUB_WORKSPACE/package/linux/heatcontrol.desktop" \
-            --icon-file "$GITHUB_WORKSPACE/package/linux/heatcontrol.svg" \
+            --icon-file "$GITHUB_WORKSPACE/heatcontrol.png" \
             --plugin qt \
             --output appimage
           appimage_file=$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)
