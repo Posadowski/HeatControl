@@ -1,0 +1,248 @@
+name: HeatControl Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build Windows ZIP
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.3'
+          arch: win64_msvc2022_64
+          setup-python: false
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build-windows `
+            -DBUILD_TESTING=OFF `
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build application
+        run: cmake --build build-windows --config Release --parallel
+
+      - name: Install application
+        run: |
+          cmake --install build-windows `
+            --config Release `
+            --prefix "$env:GITHUB_WORKSPACE/package/windows"
+
+      - name: Create ZIP archive
+        run: |
+          Compress-Archive `
+            -Path "package/windows/*" `
+            -DestinationPath "HeatControl-Windows-x64.zip" `
+            -Force
+
+      - name: Upload Windows ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: HeatControl-Windows-x64
+          path: HeatControl-Windows-x64.zip
+          if-no-files-found: error
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          cmdline-tools-version: 'latest'
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Install Qt for Android
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.0'
+          host: all_os
+          target: android
+          arch: android_arm64_v8a
+
+      - name: Configure Android environment
+        run: |
+          echo "QT_ROOT_DIR=${{ steps.qt.outputs.qt-root-dir }}" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=${{ steps.qt.outputs.qt-host-path }}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Configure CMake
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" \
+            -S . \
+            -B build-android \
+            -GNinja \
+            -DBUILD_TESTING=OFF \
+            -DQT_USE_TARGET_ANDROID_BUILD_DIR=ON \
+            -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
+            -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
+            -DANDROID_PLATFORM=android-28 \
+            -DQT_HOST_PATH="$QT_HOST_PATH" \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Android APK
+        run: |
+          cmake --build build-android --target HeatControl_make_apk --parallel
+
+      - name: Rename Android APK
+        run: |
+          mkdir -p dist
+          mapfile -t apk_files < <(
+            find build-android -type f -name "*.apk"
+          )
+          if [ "${#apk_files[@]}" -ne 1 ]; then
+            echo "Expected exactly one APK, found ${#apk_files[@]}."
+            printf '%s\n' "${apk_files[@]}"
+            exit 1
+          fi
+          cp "${apk_files[0]}" dist/HeatControl-Android-arm64-v8a.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: HeatControl-Android-arm64-v8a
+          path: dist/HeatControl-Android-arm64-v8a.apk
+          if-no-files-found: error          
+  linux:
+    name: Build Linux AppImage
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.3'
+          arch: linux_gcc_64
+          setup-python: false
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build-linux \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build application
+        run: cmake --build build-linux --parallel
+
+      - name: Install application
+        run: |
+          cmake --install build-linux \
+            --prefix "$GITHUB_WORKSPACE/AppDir/usr"
+
+      - name: Install linuxdeploy
+        id: linuxdeploy
+        uses: miurahr/install-linuxdeploy-action@v1.8.0
+        with:
+          dir: ${{ github.workspace }}
+          arch: x64
+          plugins: qt appimage
+
+      - name: Build AppImage
+        run: |
+          export QML_SOURCES_PATHS="$GITHUB_WORKSPACE/qml"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          mkdir -p dist
+          cd dist
+          "${{ steps.linuxdeploy.outputs.linuxdeploy }}" \
+            --appdir "$GITHUB_WORKSPACE/AppDir" \
+            --executable "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControl" \
+            --desktop-file "$GITHUB_WORKSPACE/package/linux/heatcontrol.desktop" \
+            --icon-file "$GITHUB_WORKSPACE/package/linux/heatcontrol.svg" \
+            --plugin qt \
+            --output appimage
+          appimage_file=$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)
+          if [ -z "$appimage_file" ]; then
+            echo "AppImage was not created."
+            exit 1
+          fi
+          mv "$appimage_file" \
+            "$GITHUB_WORKSPACE/HeatControl-Linux-x64.AppImage"
+
+
+      - name: Upload Linux AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: HeatControl-Linux-x64
+          path: HeatControl-Linux-x64.AppImage
+          if-no-files-found: error
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-24.04
+    needs:
+      - windows
+      - android
+      - linux
+
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: HeatControl-Windows-x64
+          path: dist
+
+      - name: Download Android artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: HeatControl-Android-arm64-v8a
+          path: dist
+
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: HeatControl-Linux-x64
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/HeatControl-Windows-x64.zip \
+            dist/HeatControl-Android-arm64-v8a.apk \
+            dist/HeatControl-Linux-x64.AppImage \
+            --title "HeatControl ${GITHUB_REF_NAME}" \
+            --generate-notes

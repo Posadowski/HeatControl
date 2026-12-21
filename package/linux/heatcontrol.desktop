@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=HeatControl
+Comment=ESP32 heater controller
+Exec=HeatControl
+Icon=heatcontrol
+Categories=Utility;
+Terminal=false

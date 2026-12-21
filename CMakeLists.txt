@@ -49,6 +49,20 @@ target_link_libraries(HeatControl
         Qt6::Network
 )
 
+if(NOT ANDROID AND NOT IOS)
+    install(TARGETS HeatControl
+        BUNDLE DESTINATION .
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    qt_generate_deploy_qml_app_script(
+        TARGET HeatControl
+        OUTPUT_SCRIPT deploy_script
+    )
+
+    install(SCRIPT ${deploy_script})
+endif()
+
 if(BUILD_TESTING)
 
     find_package(Qt6 6.8 REQUIRED COMPONENTS Test)

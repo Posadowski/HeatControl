@@ -1,5 +1,6 @@
 # CMake
 build/
+build-mingw/
 cmake-build-*/
 
 # Qt Creator
@@ -27,3 +28,9 @@ out/
 
 # Logs
 *.log
+
+# Generated packages
+package/windows/
+package/*.zip
+package/*.AppImage
+package/*.apk
