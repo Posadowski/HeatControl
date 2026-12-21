@@ -182,5 +182,24 @@ jobs:
           host: mac
           target: ios
           arch: ios
-
+          
+      - name: Configure Qt environment
+        run: |
+          echo "QT_ROOT_DIR=${{ steps.qt.outputs.qt-root-dir }}" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=${{ steps.qt.outputs.qt-host-path }}" >> "$GITHUB_ENV"
+          
+      - name: Configure CMake
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" \
+            -S . \
+            -B build-ios \
+            -G Xcode \
+            -DBUILD_TESTING=OFF \
+            -DQT_HOST_PATH="$QT_HOST_PATH"
+            
+      - name: Build iOS application
+        run: |
+          cmake --build build-ios \
+            --config Release \
+            --parallel            
  
