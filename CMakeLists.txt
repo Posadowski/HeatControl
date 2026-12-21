@@ -125,6 +125,13 @@ if(BUILD_TESTING)
         src/network/IDeviceClient.h
     )
 
+    add_heatcontrol_test(AppSettingsTests
+        tests/tst_appsettings.cpp
+        tests/tst_appsettings.h
+        src/app/AppSettings.h
+        src/app/AppSettings.cpp
+    )
+
 	get_property(
 		TEST_TARGETS
 		GLOBAL
