@@ -205,3 +205,6 @@ jobs:
             --parallel \
             -- \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Run iOS tests
+        run: bash .github/scripts/run-ios-tests.sh
