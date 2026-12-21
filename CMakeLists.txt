@@ -11,7 +11,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(CTest)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Quick Network QuickControls2)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -34,6 +34,7 @@ qt_add_qml_module(HeatControl
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/Theme.qml
     SOURCES
         src/app/AppController.h
         src/app/AppController.cpp
@@ -47,6 +48,7 @@ target_link_libraries(HeatControl
     PRIVATE
         Qt6::Quick
         Qt6::Network
+        Qt6::QuickControls2
 )
 
 if(NOT ANDROID AND NOT IOS)
@@ -71,7 +73,7 @@ if(BUILD_TESTING)
         qt_add_executable(${target}
             ${ARGN}
         )
-		
+
 		if(IOS)
             set_target_properties(${target} PROPERTIES
                 MACOSX_BUNDLE TRUE
@@ -120,7 +122,7 @@ if(BUILD_TESTING)
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
     )
-	
+
 	get_property(
 		TEST_TARGETS
 		GLOBAL
@@ -142,7 +144,7 @@ if(BUILD_TESTING)
                 "${test_target}_make_apk"
             )
         endforeach()
-		
+
 		add_custom_target(HeatControlTestApks
 			DEPENDS ${TEST_APK_TARGETS}
 		)

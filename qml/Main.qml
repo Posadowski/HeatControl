@@ -5,13 +5,15 @@ import QtQuick.Controls
 
 Window {
     id: root
-
+    Theme {
+        id: theme
+    }
     width: 900
     height: 600
 
     visible: true
     title: "HeatControl"
-    color: "#20242b"
+    color: theme.background
 
     Flickable {
         id: flickable
@@ -26,6 +28,30 @@ Window {
 
         Column {
             id: contentColumn
+
+            Button {
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: theme.darkMode ? "Włącz jasny motyw" : "Włącz ciemny motyw"
+
+                background: Rectangle {
+                    color: theme.buttonBackground
+                    border.color: theme.buttonBorder
+                    radius: 8
+                }
+
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: theme.buttonText
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                onClicked: theme.darkMode = !theme.darkMode
+            }
 
             width: Math.min(flickable.width, 650)
             x: (flickable.width - width) / 2
@@ -45,9 +71,9 @@ Window {
                       : appController.statusStale ? "Brak aktualizacji"
                       : "Połączono"
 
-                color: !appController.statusAvailable ? "white"
-                       : appController.statusStale ? "yellow"
-                       : "lightgreen"
+                color: !appController.statusAvailable ? theme.text
+                       : appController.statusStale ? theme.warning
+                       : theme.success
 
                 font.pixelSize: Math.max(18, Math.min(26, root.width * 0.06))
                 horizontalAlignment: Text.AlignHCenter
@@ -62,7 +88,7 @@ Window {
                       ? "Temperatura: " + appController.temperature.toFixed(2) + " °C"
                       : "Temperatura: brak prawidłowego pomiaru"
 
-                color: "white"
+                color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -77,7 +103,7 @@ Window {
                 text: "Zadana temperatura: " +
                       appController.targetTemperature.toFixed(2) + " °C"
 
-                color: "white"
+                color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -92,7 +118,7 @@ Window {
                 text: "Grzałka jest: " +
                       (appController.heaterEnabled ? "Włączona" : "Wyłączona")
 
-                color: "white"
+                color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -107,7 +133,7 @@ Window {
                 text: "Sensor: " +
                       (appController.sensorOk ? "Sprawny" : "Błąd")
 
-                color: "white"
+                color: theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -121,7 +147,7 @@ Window {
 
                 text: appController.errorMessage
 
-                color: "#ff5555"
+                color: theme.error
                 font.pixelSize: 16
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -135,11 +161,15 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 text: "Odczytaj status"
-
+                background: Rectangle {
+                    color: theme.buttonBackground
+                    border.color: theme.buttonBorder
+                    radius: 8
+                }
                 contentItem: Text {
                     text: requestButton.text
                     font: requestButton.font
-                    color: "black"
+                    color: theme.buttonText
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
@@ -157,11 +187,15 @@ Window {
 
                 text: (appController.monitoring ? "Zatrzymaj" : "Wznów")
                       + " monitorowanie"
-
+                background: Rectangle {
+                    color: theme.buttonBackground
+                    border.color: theme.buttonBorder
+                    radius: 8
+                }
                 contentItem: Text {
                     text: monitoringButton.text
                     font: monitoringButton.font
-                    color: "black"
+                    color: theme.buttonText
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
