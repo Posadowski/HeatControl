@@ -27,77 +27,82 @@
         <translation>Włącz ciemny motyw</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="71"/>
+        <location filename="../qml/Main.qml" line="60"/>
+        <source>Language</source>
+        <translation>Język</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="105"/>
         <source>Waiting for data…</source>
         <translation>Oczekiwanie na dane…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="72"/>
+        <location filename="../qml/Main.qml" line="106"/>
         <source>No recent updates</source>
         <translation>Brak aktualizacji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="73"/>
+        <location filename="../qml/Main.qml" line="107"/>
         <source>Connected</source>
         <translation>Połączono</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="89"/>
+        <location filename="../qml/Main.qml" line="123"/>
         <source>Temperature: %1 °C</source>
         <translation>Temperatura: %1 °C</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="90"/>
+        <location filename="../qml/Main.qml" line="124"/>
         <source>Temperature: invalid reading</source>
         <translation>Temperatura: brak prawidłowego pomiaru</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="104"/>
+        <location filename="../qml/Main.qml" line="138"/>
         <source>Target temperature: %1 °C</source>
         <translation>Temperatura zadana: %1 °C</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="119"/>
+        <location filename="../qml/Main.qml" line="153"/>
         <source>Heater: %1</source>
         <translation>Grzałka: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="120"/>
+        <location filename="../qml/Main.qml" line="154"/>
         <source>On</source>
         <translation>Włączona</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="120"/>
+        <location filename="../qml/Main.qml" line="154"/>
         <source>Off</source>
         <translation>Wyłączona</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="134"/>
+        <location filename="../qml/Main.qml" line="168"/>
         <source>Sensor: %1</source>
         <translation>Czujnik: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="135"/>
+        <location filename="../qml/Main.qml" line="169"/>
         <source>OK</source>
         <translation>Sprawny</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="135"/>
+        <location filename="../qml/Main.qml" line="169"/>
         <source>Error</source>
         <translation>Błąd</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="164"/>
+        <location filename="../qml/Main.qml" line="198"/>
         <source>Read status</source>
         <translation>Odczytaj status</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="190"/>
+        <location filename="../qml/Main.qml" line="224"/>
         <source>Stop monitoring</source>
         <translation>Zatrzymaj monitorowanie</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="191"/>
+        <location filename="../qml/Main.qml" line="225"/>
         <source>Resume monitoring</source>
         <translation>Wznów monitorowanie</translation>
     </message>
@@ -106,8 +111,9 @@
     <name>TranslationManager</name>
     <message>
         <location filename="../src/app/translationmanager.cpp" line="21"/>
-        <source>System default</source>
-        <translation type="unfinished"></translation>
+        <location filename="../src/app/translationmanager.cpp" line="134"/>
+        <source>Automatic</source>
+        <translation>Automatyczny</translation>
     </message>
 </context>
 </TS>

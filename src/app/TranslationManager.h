@@ -10,13 +10,15 @@ class TranslationManager : public QObject
     Q_OBJECT
 
     Q_PROPERTY(QVariantList availableLanguages
-                   READ availableLanguages
-                       CONSTANT)
+               READ availableLanguages
+               NOTIFY availableLanguagesChanged)
 
     Q_PROPERTY(QString currentLanguage
-                   READ currentLanguage
-                       NOTIFY currentLanguageChanged)
-
+               READ currentLanguage
+               NOTIFY currentLanguageChanged)
+    Q_PROPERTY(QString selectedLanguage
+               READ selectedLanguage
+               NOTIFY selectedLanguageChanged)
 public:
     explicit TranslationManager(
         const QString &translationsPath = QStringLiteral(":/i18n"),
@@ -25,17 +27,19 @@ public:
 
     QVariantList availableLanguages() const;
     QString currentLanguage() const;
+    QString selectedLanguage() const;
 
     Q_INVOKABLE void setLanguage(const QString &language);
 
 signals:
     void currentLanguageChanged();
+    void selectedLanguageChanged();
+    void availableLanguagesChanged();
 
 private:
-    bool loadLanguage(const QString &language);
-
     QString m_translationsPath;
     QTranslator m_translator;
     QString m_currentLanguage = QStringLiteral("en");
+    QString m_selectedLanguage = QStringLiteral("system");
     QVariantList m_availableLanguages;
 };

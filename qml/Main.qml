@@ -53,6 +53,40 @@ Window {
 
                 onClicked: appSettings.darkMode = !appSettings.darkMode
             }
+            Text {
+                width: Math.min(parent.width * 0.85, 360)
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: qsTr("Language")
+
+                color: theme.text
+                font.pixelSize: 16
+                horizontalAlignment: Text.AlignLeft
+            }
+            ComboBox {
+                id: languageSelector
+
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                model: translationManager.availableLanguages
+
+                textRole: "name"
+                valueRole: "code"
+
+                currentIndex: {
+                    const index = indexOfValue(translationManager.selectedLanguage)
+                    return index >= 0 ? index : 0
+                }
+
+                onActivated: function(index) {
+                    const language = valueAt(index)
+
+                    appSettings.language = language
+                    translationManager.setLanguage(language)
+                }
+            }
 
             width: Math.min(flickable.width, 650)
             x: (flickable.width - width) / 2

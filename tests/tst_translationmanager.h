@@ -15,11 +15,12 @@ private slots:
 
     void detectsAvailableLanguages();
     void ignoresInvalidLanguageFiles();
-    void alwaysProvidesSystemAndEnglish();
+    void alwaysProvidesEnglish();
     void fallsBackToEnglishWhenTranslationCannotBeLoaded();
     void selectsEnglish();
     void resolvesSystemLanguage();
     void emitsSignalOnlyWhenChanged();
+    void preservesAutomaticSelection();
 
 private:
     QTemporaryDir m_temporaryDirectory;

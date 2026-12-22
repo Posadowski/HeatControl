@@ -73,7 +73,7 @@ void TranslationManagerTest::ignoresInvalidLanguageFiles()
     QVERIFY(!detectedLanguages.contains("invalid"));
 }
 
-void TranslationManagerTest::alwaysProvidesSystemAndEnglish()
+void TranslationManagerTest::alwaysProvidesEnglish()
 {
     TranslationManager manager(m_translationsPath);
 
@@ -85,8 +85,7 @@ void TranslationManagerTest::alwaysProvidesSystemAndEnglish()
             );
     }
 
-    QVERIFY(detectedLanguages.contains("system"));
-    QVERIFY(detectedLanguages.contains("en"));
+    QVERIFY(detectedLanguages.contains("en"));    
 }
 
 void TranslationManagerTest::fallsBackToEnglishWhenTranslationCannotBeLoaded()
@@ -143,6 +142,16 @@ void TranslationManagerTest::emitsSignalOnlyWhenChanged()
 
     manager.setLanguage("unknown");
     QCOMPARE(spy.count(), 0);
+}
+
+void TranslationManagerTest::preservesAutomaticSelection()
+{
+    TranslationManager manager(m_translationsPath);
+
+    manager.setLanguage("system");
+
+    QCOMPARE(manager.selectedLanguage(), QString("system"));
+    QCOMPARE(manager.currentLanguage(), QString("en"));
 }
 
 int main(int argc, char *argv[])

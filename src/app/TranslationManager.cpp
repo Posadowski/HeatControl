@@ -15,12 +15,13 @@ TranslationManager::TranslationManager(
     : QObject(parent)
     , m_translationsPath(translationsPath)
 {
-    // Add built-in language options.
+    // Add automatic language selection.
     m_availableLanguages.append(QVariantMap{
         {"code", "system"},
-        {"name", tr("System default")}
+        {"name", tr("Automatic")}
     });
 
+    // Add English as the built-in fallback language.
     m_availableLanguages.append(QVariantMap{
         {"code", "en"},
         {"name", "English"}
@@ -65,8 +66,15 @@ QString TranslationManager::currentLanguage() const
     return m_currentLanguage;
 }
 
+QString TranslationManager::selectedLanguage() const
+{
+    return m_selectedLanguage;
+}
+
+
 void TranslationManager::setLanguage(const QString &language)
 {
+    QString selectedLanguage  = language;
     QString targetLanguage = language;
 
     // Resolve the system language.
@@ -78,7 +86,7 @@ void TranslationManager::setLanguage(const QString &language)
             const QVariantMap languageInfo = entry.toMap();
             const QString code = languageInfo.value("code").toString();
 
-            if (code == "system" || code == "en")
+            if (code == "en")
                 continue;
 
             if (QLocale(code).language() == systemLocale.language()) {
@@ -101,29 +109,55 @@ void TranslationManager::setLanguage(const QString &language)
     if (!languageAvailable)
         targetLanguage = "en";
 
-    if (targetLanguage == m_currentLanguage)
-        return;
+    if (targetLanguage != m_currentLanguage) {
+        QCoreApplication::removeTranslator(&m_translator);
 
-    QCoreApplication::removeTranslator(&m_translator);
+        // Load the selected translation.
+        if (targetLanguage != "en") {
+            const QString translationFile =
+                QDir(m_translationsPath).filePath(
+                    QString("HeatControl_%1.qm").arg(targetLanguage)
+                    );
 
-    // Load the selected translation.
-    if (targetLanguage != "en") {
-        const QString translationFile =
-            QDir(m_translationsPath).filePath(
-                QString("HeatControl_%1.qm").arg(targetLanguage)
-                );
+            if (!m_translator.load(translationFile)) {
+                targetLanguage = "en";
+            } else {
+                QCoreApplication::installTranslator(&m_translator);
+            }
+        }
 
-        if (!m_translator.load(translationFile)) {
-            targetLanguage = "en";
-        } else {
-            QCoreApplication::installTranslator(&m_translator);
+        // Update the automatic language label using the active translator.
+        for (QVariant &entry : m_availableLanguages) {
+            QVariantMap languageInfo = entry.toMap();
+
+            if (languageInfo.value("code").toString() == "system") {
+                const QString automaticName = tr("Automatic");
+
+                if (languageInfo.value("name").toString() != automaticName) {
+                    languageInfo["name"] = automaticName;
+                    entry = languageInfo;
+                    emit availableLanguagesChanged();
+                }
+
+                break;
+            }
         }
     }
 
-    // Do not emit the signal if the effective language did not change.
-    if (targetLanguage == m_currentLanguage)
-        return;
+    // Preserve automatic selection in the language selector.
+    if (selectedLanguage != "system" && targetLanguage == "en"
+        && language != "en") {
+        selectedLanguage = "en";
+    }
 
-    m_currentLanguage = targetLanguage;
-    emit currentLanguageChanged();
+    if (m_selectedLanguage != selectedLanguage) {
+        m_selectedLanguage = selectedLanguage;
+        emit selectedLanguageChanged();
+    }
+
+    // Notify QML when the effective language changes.
+    if (m_currentLanguage != targetLanguage) {
+        m_currentLanguage = targetLanguage;
+        emit currentLanguageChanged();
+    }
 }

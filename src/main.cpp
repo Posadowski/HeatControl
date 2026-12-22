@@ -39,6 +39,12 @@ int main(int argc, char *argv[])
         "translationManager",
         &translationManager
         );
+    QObject::connect(
+        &translationManager,
+        &TranslationManager::currentLanguageChanged,
+        &engine,
+        &QQmlApplicationEngine::retranslate
+        );
     engine.loadFromModule("HeatControl", "Main");
     appController.startMonitoring();
     return app.exec();
