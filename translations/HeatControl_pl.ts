@@ -110,8 +110,8 @@
 <context>
     <name>TranslationManager</name>
     <message>
-        <location filename="../src/app/translationmanager.cpp" line="21"/>
-        <location filename="../src/app/translationmanager.cpp" line="134"/>
+        <location filename="../src/app/TranslationManager.cpp" line="21"/>
+        <location filename="../src/app/TranslationManager.cpp" line="134"/>
         <source>Automatic</source>
         <translation>Automatyczny</translation>
     </message>
