@@ -230,6 +230,205 @@ Page {
             }
 
 
+            Rectangle {
+                width: parent.width * 0.85
+                height: 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: root.theme.surfaceBorder
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: qsTr("Updates")
+                color: root.theme.text
+                font.pixelSize: 18
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                text: qsTr("Installed version: %1")
+                      .arg(updateManager.currentVersion)
+
+                color: root.theme.text
+                font.pixelSize: 14
+            }
+
+            Button {
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                enabled: !updateManager.checking
+                         && !updateManager.downloading
+
+                text: updateManager.checking
+                      ? qsTr("Checking...")
+                      : qsTr("Check for updates")
+
+                onClicked: updateManager.checkForUpdates()
+
+                background: Rectangle {
+                    color: root.theme.buttonBackground
+                    border.color: root.theme.buttonBorder
+                    radius: 8
+                }
+
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: root.theme.buttonText
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.latestVersion !== ""
+
+                text: qsTr("Latest version: %1")
+                      .arg(updateManager.latestVersion)
+
+                color: root.theme.text
+                font.pixelSize: 14
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.updateAvailable
+
+                text: qsTr("A new version is available.")
+                color: root.theme.text
+                font.pixelSize: 14
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.latestVersion !== ""
+                         && !updateManager.updateAvailable
+                         && updateManager.errorMessage === ""
+
+                text: qsTr("You are using the latest version.")
+                color: root.theme.text
+                font.pixelSize: 14
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.releaseNotes !== ""
+
+                text: updateManager.releaseNotes
+                color: root.theme.text
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+            }
+
+            Button {
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.updateAvailable
+                enabled: updateManager.platformAssetIndex >= 0
+                         && !updateManager.downloading
+
+                text: qsTr("Download update")
+
+                onClicked: {
+                    updateManager.downloadAsset(
+                        updateManager.platformAssetIndex
+                    )
+                }
+
+                background: Rectangle {
+                    color: root.theme.buttonBackground
+                    border.color: root.theme.buttonBorder
+                    radius: 8
+                }
+
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: root.theme.buttonText
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.updateAvailable
+                         && updateManager.platformAssetIndex < 0
+
+                text: qsTr("No update package is available for this platform.")
+                color: root.theme.text
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+            }
+
+            ProgressBar {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.downloading
+                from: 0
+                to: 100
+                value: updateManager.downloadProgress
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.downloading
+
+                text: qsTr("Downloading: %1%")
+                      .arg(updateManager.downloadProgress)
+
+                color: root.theme.text
+                font.pixelSize: 14
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.downloadedFilePath !== ""
+
+                text: qsTr("Update downloaded successfully.")
+                color: root.theme.text
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+            }
+
+            Text {
+                width: parent.width * 0.85
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.errorMessage !== ""
+
+                text: updateManager.errorMessage
+                color: root.theme.text
+                font.pixelSize: 14
+                wrapMode: Text.Wrap
+            }
+
             Item {
                 width: 1
                 height: 12

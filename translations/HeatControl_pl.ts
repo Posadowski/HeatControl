@@ -248,7 +248,62 @@
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="101"/>
         <source>Dark theme</source>
-        <translation>Motyw ciemnt</translation>
+        <translation>Motyw ciemny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="244"/>
+        <source>Updates</source>
+        <translation>Aktualizacje</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="254"/>
+        <source>Installed version: %1</source>
+        <translation>Zainstalowana wersja: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="270"/>
+        <source>Checking...</source>
+        <translation>Weryfikacja...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="271"/>
+        <source>Check for updates</source>
+        <translation>Sprawdź dostępność aktualizacji</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="296"/>
+        <source>Latest version: %1</source>
+        <translation>Najnowsza wersja: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="309"/>
+        <source>A new version is available.</source>
+        <translation>Dostępna jest nowa wersja.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="323"/>
+        <source>You are using the latest version.</source>
+        <translation>Korzystasz z najnowszej wersji.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="349"/>
+        <source>Download update</source>
+        <translation>Pobierz aktualizację</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="379"/>
+        <source>No update package is available for this platform.</source>
+        <translation>Dla tej platformy nie jest dostępny żaden pakiet aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="401"/>
+        <source>Downloading: %1%</source>
+        <translation>Pobieranie: %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="414"/>
+        <source>Update downloaded successfully.</source>
+        <translation>Aktualizacja została pomyślnie pobrana.</translation>
     </message>
     <message>
         <source>Enable light theme</source>
@@ -271,6 +326,94 @@
         <location filename="../src/app/TranslationManager.cpp" line="134"/>
         <source>Automatic</source>
         <translation>Automatyczny</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateManager</name>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="205"/>
+        <source>Unable to process the update response.</source>
+        <translation>Nie można przetworzyć odpowiedzi dotyczącej aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="228"/>
+        <source>GitHub returned an invalid response.</source>
+        <translation>GitHub zwrócił nieprawidłową odpowiedź.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="237"/>
+        <source>The release contains an invalid assets list.</source>
+        <translation>Wydanie zawiera nieprawidłową listę plików.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="297"/>
+        <source>The release does not contain a version tag.</source>
+        <translation>Wydanie nie zawiera znacznika wersji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="305"/>
+        <source>The release version has an invalid format.</source>
+        <translation>Wersja wydania ma nieprawidłowy format.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="374"/>
+        <source>Invalid update file selection.</source>
+        <translation>Wybrano nieprawidłowy plik aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="387"/>
+        <source>The download URL is not secure.</source>
+        <translation>Adres URL do pobrania nie jest bezpieczny.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="398"/>
+        <source>The update file has an invalid name.</source>
+        <translation>Plik aktualizacji ma nieprawidłową nazwę.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="408"/>
+        <source>Unable to locate the application data directory.</source>
+        <translation>Nie można odnaleźć katalogu danych aplikacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="416"/>
+        <source>Unable to create the update directory.</source>
+        <translation>Nie można utworzyć katalogu aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="429"/>
+        <source>Unable to create the update file.</source>
+        <translation>Nie można utworzyć pliku aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="498"/>
+        <source>The downloaded file exceeds the expected size.</source>
+        <translation>Pobrany plik przekracza oczekiwany rozmiar.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="503"/>
+        <source>Unable to write the downloaded file.</source>
+        <translation>Nie można zapisać pobranego pliku.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="557"/>
+        <source>The downloaded file has an unexpected size.</source>
+        <translation>Pobrany plik ma nieoczekiwany rozmiar.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="570"/>
+        <source>The update uses an unsupported digest format.</source>
+        <translation>Aktualizacja korzysta z nieobsługiwanego formatu skrótu.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="578"/>
+        <source>The downloaded file failed SHA-256 verification.</source>
+        <translation>Pobrany plik nie przeszedł weryfikacji SHA-256.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="584"/>
+        <source>Unable to save the downloaded update.</source>
+        <translation>Nie udało się zapisać pobranej aktualizacji.</translation>
     </message>
 </context>
 </TS>

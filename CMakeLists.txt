@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(HeatControl
-    VERSION 0.1.1
+    VERSION 0.2.0
     LANGUAGES CXX
 )
 
@@ -22,6 +22,11 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(HeatControl
     src/main.cpp
+)
+
+target_compile_definitions(HeatControl
+    PRIVATE
+        HEATCONTROL_VERSION="${PROJECT_VERSION}"
 )
 
 if(IOS)
@@ -47,12 +52,14 @@ qt_add_qml_module(HeatControl
         src/app/AppController.cpp
         src/app/AppSettings.h
         src/app/AppSettings.cpp
+        src/app/TranslationManager.h
+        src/app/TranslationManager.cpp
         src/network/DeviceStatus.h
         src/network/Esp32Client.h
         src/network/Esp32Client.cpp
         src/network/IDeviceClient.h
-        src/app/TranslationManager.h
-        src/app/TranslationManager.cpp
+        src/update/UpdateManager.h
+        src/update/UpdateManager.cpp
 )
 
 file(GLOB TRANSLATION_FILES CONFIGURE_DEPENDS
@@ -95,7 +102,12 @@ if(BUILD_TESTING)
             ${ARGN}
         )
 
-		if(IOS)
+        target_compile_definitions(${target}
+            PRIVATE
+                HEATCONTROL_VERSION="${PROJECT_VERSION}"
+        )
+
+        if(IOS)
             set_target_properties(${target} PROPERTIES
                 MACOSX_BUNDLE TRUE
             )
@@ -124,7 +136,7 @@ if(BUILD_TESTING)
         )
     endfunction()
 
-    add_heatcontrol_test(HeatControlTests
+    add_heatcontrol_test(TestsHeatControl
         tests/tst_appcontroller.cpp
         tests/tst_appcontroller.h
         src/app/AppController.h
@@ -135,7 +147,7 @@ if(BUILD_TESTING)
         tests/FakeEsp32Client.cpp
     )
 
-    add_heatcontrol_test(Esp32ClientTests
+    add_heatcontrol_test(TestsEsp32Client
         tests/tst_esp32client.cpp
         tests/tst_esp32client.h
         src/network/DeviceStatus.h
@@ -144,18 +156,25 @@ if(BUILD_TESTING)
         src/network/IDeviceClient.h
     )
 
-    add_heatcontrol_test(AppSettingsTests
+    add_heatcontrol_test(TestsAppSettings
         tests/tst_appsettings.cpp
         tests/tst_appsettings.h
         src/app/AppSettings.h
         src/app/AppSettings.cpp
     )
 
-    add_heatcontrol_test(TranslationManagerTests
+    add_heatcontrol_test(TestsTranslationManager
         tests/tst_translationmanager.cpp
         tests/tst_translationmanager.h
         src/app/TranslationManager.cpp
         src/app/TranslationManager.h
+    )
+
+    add_heatcontrol_test(TestsUpdateManager
+        tests/tst_updatemanager.cpp
+        tests/tst_updatemanager.h
+        src/update/UpdateManager.cpp
+        src/update/UpdateManager.h
     )
 
 	get_property(

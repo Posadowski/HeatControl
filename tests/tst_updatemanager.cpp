@@ -1,0 +1,851 @@
+
+#include "tst_updatemanager.h"
+#include "src/update/UpdateManager.h"
+
+#include <QtTest>
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QHostAddress>
+#include <QStandardPaths>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QThread>
+
+namespace {
+
+QByteArray createReleaseResponse(
+    const QString &tagName,
+    const QString &notes = QStringLiteral("Release notes"),
+    const QString &url = QStringLiteral(
+        "https://github.com/Posadowski/HeatControl/releases/tag/v0.2.0"
+        ),
+    const QJsonArray &assets = {}
+    )
+{
+    QJsonObject release;
+    release.insert("tag_name", tagName);
+    release.insert("body", notes);
+    release.insert("html_url", url);
+    release.insert("assets", assets);
+
+    return QJsonDocument(release).toJson(QJsonDocument::Compact);
+}
+
+QJsonObject createAsset(
+    const QString &name,
+    const QString &downloadUrl,
+    qint64 size,
+    const QString &digest
+    )
+{
+    QJsonObject asset;
+    asset.insert("name", name);
+    asset.insert("browser_download_url", downloadUrl);
+    asset.insert("size", size);
+    asset.insert("digest", digest);
+
+    return asset;
+}
+
+bool sendResponse(
+    QTcpServer &server,
+    int statusCode,
+    const QByteArray &body
+    )
+{
+    QElapsedTimer timer;
+    timer.start();
+
+    while (!server.hasPendingConnections() && timer.elapsed() < 3000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(10);
+    }
+
+    if (!server.hasPendingConnections()) {
+        return false;
+    }
+
+    QTcpSocket *socket = server.nextPendingConnection();
+
+    if (!socket) {
+        return false;
+    }
+
+    const QByteArray statusText =
+        statusCode == 200 ? "OK" : "Internal Server Error";
+
+    QByteArray response;
+    response += "HTTP/1.1 ";
+    response += QByteArray::number(statusCode);
+    response += " ";
+    response += statusText;
+    response += "\r\n";
+    response += "Content-Type: application/octet-stream\r\n";
+    response += "Content-Length: ";
+    response += QByteArray::number(body.size());
+    response += "\r\n";
+    response += "Connection: close\r\n";
+    response += "\r\n";
+    response += body;
+
+    if (socket->write(response) != response.size()) {
+        return false;
+    }
+
+    while (socket->bytesToWrite() > 0) {
+        if (!socket->waitForBytesWritten(1000)) {
+            return false;
+        }
+    }
+
+    socket->disconnectFromHost();
+
+    return true;
+}
+
+QUrl serverUrl(const QTcpServer &server)
+{
+    return QUrl(
+        QStringLiteral("http://127.0.0.1:%1/releases/latest")
+            .arg(server.serverPort())
+        );
+}
+
+QUrl downloadUrl(const QTcpServer &server)
+{
+    return QUrl(
+        QStringLiteral("http://127.0.0.1:%1/update.zip")
+            .arg(server.serverPort())
+        );
+}
+
+bool prepareDownload(
+    UpdateManager &manager,
+    QTcpServer &releaseServer,
+    QTcpServer &fileServer,
+    const QString &fileName,
+    const QByteArray &fileContents,
+    const QString &digest,
+    qint64 declaredSize
+    )
+{
+    QJsonArray assets;
+
+    assets.append(createAsset(
+        fileName,
+        downloadUrl(fileServer).toString(),
+        declaredSize,
+        digest
+        ));
+
+    manager.checkForUpdates();
+
+    if (!sendResponse(
+            releaseServer,
+            200,
+            createReleaseResponse(
+                QStringLiteral("v0.2.0"),
+                QStringLiteral("Release notes"),
+                QStringLiteral("https://example.com/release"),
+                assets
+                )
+            )) {
+        return false;
+    }
+
+    QElapsedTimer timer;
+    timer.start();
+
+    while (manager.checking() && timer.elapsed() < 3000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(10);
+    }
+
+    if (manager.checking() || !manager.errorMessage().isEmpty()) {
+        return false;
+    }
+
+    Q_UNUSED(fileContents);
+
+    manager.downloadAsset(0);
+
+    return manager.downloading();
+}
+
+QString downloadedFilePath(const QString &fileName)
+{
+    return QStandardPaths::writableLocation(
+               QStandardPaths::AppLocalDataLocation
+               )
+           + QStringLiteral("/updates/")
+           + fileName;
+}
+
+void removeDownloadedFile(const QString &fileName)
+{
+    QFile::remove(downloadedFilePath(fileName));
+}
+
+} // namespace
+
+void UpdateManagerTest::detectsNewerRelease()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    QSignalSpy versionSpy(&manager, &UpdateManager::latestVersionChanged);
+    QSignalSpy availabilitySpy(
+        &manager,
+        &UpdateManager::updateAvailableChanged
+        );
+
+    manager.checkForUpdates();
+
+    QVERIFY(manager.checking());
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(
+            QStringLiteral("v0.2.0"),
+            QStringLiteral("New features and fixes"),
+            QStringLiteral(
+                "https://github.com/Posadowski/HeatControl/releases/tag/v0.2.0"
+                )
+            )
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QCOMPARE(manager.currentVersion(), QStringLiteral("0.1.1"));
+    QCOMPARE(manager.latestVersion(), QStringLiteral("v0.2.0"));
+    QCOMPARE(manager.releaseNotes(), QStringLiteral("New features and fixes"));
+
+    QVERIFY(manager.updateAvailable());
+    QVERIFY(manager.errorMessage().isEmpty());
+
+    QCOMPARE(versionSpy.count(), 1);
+    QCOMPARE(availabilitySpy.count(), 1);
+}
+
+void UpdateManagerTest::doesNotReportUpdateForSameVersion()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(QStringLiteral("v0.1.1"))
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QCOMPARE(manager.latestVersion(), QStringLiteral("v0.1.1"));
+    QVERIFY(!manager.updateAvailable());
+    QVERIFY(manager.errorMessage().isEmpty());
+}
+
+void UpdateManagerTest::comparesVersionsNumerically()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.9.0"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(QStringLiteral("v0.10.0"))
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QCOMPARE(manager.latestVersion(), QStringLiteral("v0.10.0"));
+    QVERIFY(manager.updateAvailable());
+}
+
+void UpdateManagerTest::rejectsInvalidJson()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        QByteArrayLiteral("{ invalid json")
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.latestVersion().isEmpty());
+    QVERIFY(!manager.updateAvailable());
+}
+
+void UpdateManagerTest::rejectsInvalidReleaseVersion()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(QStringLiteral("not-a-version"))
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.latestVersion().isEmpty());
+    QVERIFY(!manager.updateAvailable());
+}
+
+void UpdateManagerTest::handlesHttpError()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        500,
+        QByteArrayLiteral("{\"message\":\"Internal Server Error\"}")
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.latestVersion().isEmpty());
+    QVERIFY(!manager.updateAvailable());
+}
+
+void UpdateManagerTest::parsesReleaseAssets()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    QJsonArray assets;
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Windows.zip"),
+        QStringLiteral("https://example.com/HeatControl-Windows.zip"),
+        102400,
+        QStringLiteral("sha256:abc123")
+        ));
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Android.apk"),
+        QStringLiteral("https://example.com/HeatControl-Android.apk"),
+        204800,
+        QStringLiteral("sha256:def456")
+        ));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    QSignalSpy releaseInfoSpy(
+        &manager,
+        &UpdateManager::releaseInfoChanged
+        );
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(
+            QStringLiteral("v0.2.0"),
+            QStringLiteral("Release notes"),
+            QStringLiteral("https://example.com/release"),
+            assets
+            )
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    const QVariantList result = manager.assets();
+
+    QCOMPARE(result.size(), 2);
+
+    QCOMPARE(
+        result.at(0).toMap().value("name").toString(),
+        QStringLiteral("HeatControl-Windows.zip")
+        );
+
+    QCOMPARE(
+        result.at(0).toMap().value("downloadUrl").toUrl(),
+        QUrl(QStringLiteral("https://example.com/HeatControl-Windows.zip"))
+        );
+
+    QCOMPARE(
+        result.at(0).toMap().value("size").toLongLong(),
+        qint64(102400)
+        );
+
+    QCOMPARE(
+        result.at(0).toMap().value("digest").toString(),
+        QStringLiteral("sha256:abc123")
+        );
+
+    QCOMPARE(
+        result.at(1).toMap().value("name").toString(),
+        QStringLiteral("HeatControl-Android.apk")
+        );
+
+    QCOMPARE(releaseInfoSpy.count(), 1);
+}
+
+void UpdateManagerTest::ignoresInvalidAssets()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    QJsonArray assets;
+
+    assets.append(createAsset(
+        QStringLiteral("missing-url.zip"),
+        QString(),
+        1024,
+        QString()
+        ));
+
+    assets.append(createAsset(
+        QStringLiteral("invalid-scheme.zip"),
+        QStringLiteral("http://example.com/file.zip"),
+        1024,
+        QString()
+        ));
+
+    assets.append(createAsset(
+        QString(),
+        QStringLiteral("https://example.com/file.zip"),
+        1024,
+        QString()
+        ));
+
+    assets.append(createAsset(
+        QStringLiteral("valid.zip"),
+        QStringLiteral("https://example.com/valid.zip"),
+        1024,
+        QStringLiteral("sha256:123")
+        ));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(
+            QStringLiteral("v0.2.0"),
+            QStringLiteral("Release notes"),
+            QStringLiteral("https://example.com/release"),
+            assets
+            )
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    const QVariantList result = manager.assets();
+
+    QCOMPARE(result.size(), 1);
+
+    QCOMPARE(
+        result.first().toMap().value("name").toString(),
+        QStringLiteral("valid.zip")
+        );
+}
+
+void UpdateManagerTest::handlesEmptyAssetsList()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(QStringLiteral("v0.2.0"))
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QVERIFY(manager.assets().isEmpty());
+    QVERIFY(manager.updateAvailable());
+}
+
+void UpdateManagerTest::downloadsAndVerifiesAsset()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl test update file");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    const QString fileName = QStringLiteral("test-download.zip");
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QSignalSpy finishedSpy(
+        &manager,
+        &UpdateManager::downloadFinished
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QCOMPARE(finishedSpy.count(), 1);
+    QCOMPARE(manager.downloadProgress(), 100);
+    QVERIFY(manager.errorMessage().isEmpty());
+
+    const QString path = manager.downloadedFilePath();
+
+    QVERIFY(!path.isEmpty());
+    QCOMPARE(path, downloadedFilePath(fileName));
+
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), contents);
+
+    file.close();
+    removeDownloadedFile(fileName);
+}
+
+void UpdateManagerTest::rejectsDownloadWithInvalidDigest()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents = QByteArrayLiteral("Incorrect digest");
+    const QString fileName = QStringLiteral("test-invalid-digest.zip");
+
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        QStringLiteral("sha256:00000000000000000000000000000000"),
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+    QVERIFY(!QFile::exists(downloadedFilePath(fileName)));
+}
+
+void UpdateManagerTest::rejectsDownloadWithInvalidSize()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents = QByteArrayLiteral("Wrong file size");
+    const QString fileName = QStringLiteral("test-invalid-size.zip");
+
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        QString(),
+        contents.size() + 10
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+    QVERIFY(!QFile::exists(downloadedFilePath(fileName)));
+}
+
+void UpdateManagerTest::rejectsDownloadExceedingExpectedSize()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents =
+        QByteArrayLiteral("This file is larger than expected");
+
+    const QString fileName =
+        QStringLiteral("test-oversized-download.zip");
+
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        QString(),
+        contents.size() - 5
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+    QVERIFY(!QFile::exists(downloadedFilePath(fileName)));
+}
+
+void UpdateManagerTest::handlesDownloadHttpError()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents = QByteArrayLiteral("Not found");
+    const QString fileName = QStringLiteral("test-http-error.zip");
+
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        QString(),
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 500, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+    QVERIFY(!QFile::exists(downloadedFilePath(fileName)));
+}
+
+void UpdateManagerTest::rejectsInvalidDownloadIndex()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    UpdateManager manager(
+        serverUrl(server),
+        QStringLiteral("0.1.1")
+        );
+
+    manager.downloadAsset(-1);
+
+    QVERIFY(!manager.downloading());
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+}
+
+void UpdateManagerTest::selectsPlatformAsset()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    QJsonArray assets;
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Android-arm64-v8a.apk"),
+        QStringLiteral("https://example.com/android.apk"),
+        1024,
+        QString()
+        ));
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Linux-x64.AppImage"),
+        QStringLiteral("https://example.com/linux.AppImage"),
+        2048,
+        QString()
+        ));
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Windows-x64.zip"),
+        QStringLiteral("https://example.com/windows.zip"),
+        3072,
+        QString()
+        ));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(
+            QStringLiteral("v0.2.0"),
+            QStringLiteral("Release notes"),
+            QStringLiteral("https://example.com/release"),
+            assets
+            )
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    const int index = manager.platformAssetIndex();
+
+#ifdef Q_OS_ANDROID
+    QCOMPARE(index, 0);
+    QCOMPARE(
+        manager.assets().at(index).toMap().value("name").toString(),
+        QStringLiteral("HeatControl-Android-arm64-v8a.apk")
+        );
+#elif defined(Q_OS_WIN)
+    QCOMPARE(index, 2);
+    QCOMPARE(
+        manager.assets().at(index).toMap().value("name").toString(),
+        QStringLiteral("HeatControl-Windows-x64.zip")
+        );
+#elif defined(Q_OS_LINUX)
+    QCOMPARE(index, 1);
+    QCOMPARE(
+        manager.assets().at(index).toMap().value("name").toString(),
+        QStringLiteral("HeatControl-Linux-x64.AppImage")
+        );
+#else
+    QCOMPARE(index, -1);
+#endif
+}
+
+void UpdateManagerTest::returnsMinusOneWhenPlatformAssetIsMissing()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    QJsonArray assets;
+
+    assets.append(createAsset(
+        QStringLiteral("HeatControl-Other-Platform.zip"),
+        QStringLiteral("https://example.com/other.zip"),
+        1024,
+        QString()
+        ));
+
+    UpdateManager manager(serverUrl(server), QStringLiteral("0.1.1"));
+
+    manager.checkForUpdates();
+
+    QVERIFY(sendResponse(
+        server,
+        200,
+        createReleaseResponse(
+            QStringLiteral("v0.2.0"),
+            QStringLiteral("Release notes"),
+            QStringLiteral("https://example.com/release"),
+            assets
+            )
+        ));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
+
+    QCOMPARE(manager.platformAssetIndex(), -1);
+}
+
+int main(int argc, char *argv[])
+{
+#ifdef Q_OS_ANDROID
+    qputenv("QT_ANDROID_NO_EXIT_CALL", "1");
+#endif
+
+    QCoreApplication app(argc, argv);
+    UpdateManagerTest test;
+    return QTest::qExec(&test, argc, argv);
+}

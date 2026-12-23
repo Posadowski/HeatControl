@@ -11,6 +11,7 @@
 #include "src/app/AppSettings.h"
 #include "src/app/TranslationManager.h"
 #include "src/network/Esp32Client.h"
+#include "src/update/UpdateManager.h"
 
 int main(int argc, char *argv[])
 {
@@ -20,6 +21,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("HeatControl");
     AppSettings appSettings;
     TranslationManager translationManager;
+    UpdateManager updateManager;
     translationManager.setLanguage(appSettings.language());
     Esp32Client esp32Client;
     AppController appController(&esp32Client);
@@ -38,6 +40,10 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty(
         "translationManager",
         &translationManager
+        );
+    engine.rootContext()->setContextProperty(
+        "updateManager",
+        &updateManager
         );
     QObject::connect(
         &translationManager,
