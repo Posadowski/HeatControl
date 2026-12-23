@@ -33,29 +33,46 @@ Page {
                 height: 12
             }
 
-            Button {
-                width: Math.min(parent.width * 0.85, 360)
+
+            Item {
+                width: parent.width
                 height: 48
-                anchors.horizontalCenter: parent.horizontalCenter
 
-                text: qsTr("Settings")
+                ToolButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
 
-                background: Rectangle {
-                    color: root.theme.buttonBackground
-                    border.color: root.theme.buttonBorder
-                    radius: 8
+                    width: 48
+                    height: 48
+
+                    text: "⚙"
+                    font.pixelSize: 28
+
+                    Accessible.name: qsTr("Settings")
+
+                    contentItem: Text {
+                        text: parent.text
+                        font: parent.font
+                        color: root.theme.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    background: Rectangle {
+                        color: parent.hovered
+                               ? root.theme.buttonBackground
+                               : "transparent"
+                        radius: 8
+                    }
+
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Settings")
+
+                    onClicked: root.openSettings()
                 }
-
-                contentItem: Text {
-                    text: parent.text
-                    font: parent.font
-                    color: root.theme.buttonText
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                onClicked: root.openSettings()
             }
+
 
             Text {
                 width: parent.width * 0.92

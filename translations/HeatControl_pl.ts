@@ -4,112 +4,113 @@
 <context>
     <name>DashboardPage</name>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="41"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="52"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="70"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="64"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="81"/>
         <source>Waiting for data…</source>
         <translation>Oczekiwanie na dane…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="65"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="82"/>
         <source>No recent updates</source>
         <translation>Brak aktualizacji</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="66"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="83"/>
         <source>Connected</source>
         <translation>Połączono</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="82"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="99"/>
         <source>Temperature: %1 °C</source>
         <translation>Temperatura: %1 °C</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="83"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="100"/>
         <source>Temperature: invalid reading</source>
         <translation>Temperatura: brak prawidłowego pomiaru</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="96"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="113"/>
         <source>Target temperature: %1 °C</source>
         <translation>Temperatura zadana: %1 °C</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="110"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="127"/>
         <source>Heater: %1</source>
         <translation>Grzałka: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="111"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="128"/>
         <source>On</source>
         <translation>Włączona</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="111"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="128"/>
         <source>Off</source>
         <translation>Wyłączona</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="124"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="141"/>
         <source>Sensor: %1</source>
         <translation>Czujnik: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="125"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="142"/>
         <source>OK</source>
         <translation>Sprawny</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="125"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="142"/>
         <source>Error</source>
         <translation>Błąd</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="141"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="158"/>
         <source>Sensors</source>
         <translation>Czujniki</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="172"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="189"/>
         <source>Primary</source>
         <translation>Główny</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="186"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="203"/>
         <source>Invalid reading</source>
         <translation>Nieprawidłowy odczyt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="187"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="204"/>
         <source>Value: %1 °C</source>
         <translation>Wartość: %1 °C</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="196"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="213"/>
         <source>Age: %1 ms</source>
         <translation>Wiek: %1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="206"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="223"/>
         <source>No sensors reported yet</source>
         <translation>Brak zgłoszonych czujników</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="230"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="247"/>
         <source>Read status</source>
         <translation>Odczytaj status</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="258"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="275"/>
         <source>Stop monitoring</source>
         <translation>Zatrzymaj monitorowanie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/DashboardPage.qml" line="259"/>
+        <location filename="../qml/pages/DashboardPage.qml" line="276"/>
         <source>Resume monitoring</source>
         <translation>Wznów monitorowanie</translation>
     </message>
