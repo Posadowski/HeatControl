@@ -2,6 +2,119 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="pl" sourcelanguage="en">
 <context>
+    <name>DashboardPage</name>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="41"/>
+        <source>Settings</source>
+        <translation>Ustawienia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="64"/>
+        <source>Waiting for data…</source>
+        <translation>Oczekiwanie na dane…</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="65"/>
+        <source>No recent updates</source>
+        <translation>Brak aktualizacji</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="66"/>
+        <source>Connected</source>
+        <translation>Połączono</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="82"/>
+        <source>Temperature: %1 °C</source>
+        <translation>Temperatura: %1 °C</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="83"/>
+        <source>Temperature: invalid reading</source>
+        <translation>Temperatura: brak prawidłowego pomiaru</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="96"/>
+        <source>Target temperature: %1 °C</source>
+        <translation>Temperatura zadana: %1 °C</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="110"/>
+        <source>Heater: %1</source>
+        <translation>Grzałka: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="111"/>
+        <source>On</source>
+        <translation>Włączona</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="111"/>
+        <source>Off</source>
+        <translation>Wyłączona</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="124"/>
+        <source>Sensor: %1</source>
+        <translation>Czujnik: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="125"/>
+        <source>OK</source>
+        <translation>Sprawny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="125"/>
+        <source>Error</source>
+        <translation>Błąd</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="141"/>
+        <source>Sensors</source>
+        <translation>Czujniki</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="172"/>
+        <source>Primary</source>
+        <translation>Główny</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="186"/>
+        <source>Invalid reading</source>
+        <translation>Nieprawidłowy odczyt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="187"/>
+        <source>Value: %1 °C</source>
+        <translation>Wartość: %1 °C</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="196"/>
+        <source>Age: %1 ms</source>
+        <translation>Wiek: %1 ms</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="206"/>
+        <source>No sensors reported yet</source>
+        <translation>Brak zgłoszonych czujników</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="230"/>
+        <source>Read status</source>
+        <translation>Odczytaj status</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="258"/>
+        <source>Stop monitoring</source>
+        <translation>Zatrzymaj monitorowanie</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/DashboardPage.qml" line="259"/>
+        <source>Resume monitoring</source>
+        <translation>Wznów monitorowanie</translation>
+    </message>
+</context>
+<context>
     <name>Esp32Client</name>
     <message>
         <location filename="../src/network/Esp32Client.cpp" line="143"/>
@@ -17,124 +130,137 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="38"/>
         <source>Enable light theme</source>
-        <translation>Włącz jasny motyw</translation>
+        <translation type="vanished">Włącz jasny motyw</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="38"/>
         <source>Enable dark theme</source>
-        <translation>Włącz ciemny motyw</translation>
+        <translation type="vanished">Włącz ciemny motyw</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="60"/>
+        <source>Language</source>
+        <translation type="vanished">Język</translation>
+    </message>
+    <message>
+        <source>Waiting for data…</source>
+        <translation type="vanished">Oczekiwanie na dane…</translation>
+    </message>
+    <message>
+        <source>No recent updates</source>
+        <translation type="vanished">Brak aktualizacji</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation type="vanished">Połączono</translation>
+    </message>
+    <message>
+        <source>Temperature: %1 °C</source>
+        <translation type="vanished">Temperatura: %1 °C</translation>
+    </message>
+    <message>
+        <source>Temperature: invalid reading</source>
+        <translation type="vanished">Temperatura: brak prawidłowego pomiaru</translation>
+    </message>
+    <message>
+        <source>Target temperature: %1 °C</source>
+        <translation type="vanished">Temperatura zadana: %1 °C</translation>
+    </message>
+    <message>
+        <source>Heater: %1</source>
+        <translation type="vanished">Grzałka: %1</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation type="vanished">Włączona</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation type="vanished">Wyłączona</translation>
+    </message>
+    <message>
+        <source>Sensor: %1</source>
+        <translation type="vanished">Czujnik: %1</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation type="vanished">Sprawny</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation type="vanished">Błąd</translation>
+    </message>
+    <message>
+        <source>Sensors</source>
+        <translation type="vanished">Czujniki</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation type="vanished">Główny</translation>
+    </message>
+    <message>
+        <source>Invalid reading</source>
+        <translation type="vanished">Nieprawidłowy odczyt</translation>
+    </message>
+    <message>
+        <source>Value: %1 °C</source>
+        <translation type="vanished">Wartość: %1 °C</translation>
+    </message>
+    <message>
+        <source>Age: %1 ms</source>
+        <translation type="vanished">Wiek: %1 ms</translation>
+    </message>
+    <message>
+        <source>No sensors reported yet</source>
+        <translation type="vanished">Brak zgłoszonych czujników</translation>
+    </message>
+    <message>
+        <source>Read status</source>
+        <translation type="vanished">Odczytaj status</translation>
+    </message>
+    <message>
+        <source>Stop monitoring</source>
+        <translation type="vanished">Zatrzymaj monitorowanie</translation>
+    </message>
+    <message>
+        <source>Resume monitoring</source>
+        <translation type="vanished">Wznów monitorowanie</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPage</name>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="40"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="49"/>
+        <source>Back</source>
+        <translation>Powrót</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="63"/>
+        <source>Settings</source>
+        <translation>Ustawienia</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="80"/>
+        <source>Appearance</source>
+        <translation>Wygląd</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="101"/>
+        <source>Dark theme</source>
+        <translation>Motyw ciemnt</translation>
+    </message>
+    <message>
+        <source>Enable light theme</source>
+        <translation type="vanished">Włącz jasny motyw</translation>
+    </message>
+    <message>
+        <source>Enable dark theme</source>
+        <translation type="vanished">Włącz ciemny motyw</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="129"/>
         <source>Language</source>
         <translation>Język</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="105"/>
-        <source>Waiting for data…</source>
-        <translation>Oczekiwanie na dane…</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="106"/>
-        <source>No recent updates</source>
-        <translation>Brak aktualizacji</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="107"/>
-        <source>Connected</source>
-        <translation>Połączono</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="123"/>
-        <source>Temperature: %1 °C</source>
-        <translation>Temperatura: %1 °C</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="124"/>
-        <source>Temperature: invalid reading</source>
-        <translation>Temperatura: brak prawidłowego pomiaru</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="138"/>
-        <source>Target temperature: %1 °C</source>
-        <translation>Temperatura zadana: %1 °C</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="153"/>
-        <source>Heater: %1</source>
-        <translation>Grzałka: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="154"/>
-        <source>On</source>
-        <translation>Włączona</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="154"/>
-        <source>Off</source>
-        <translation>Wyłączona</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="168"/>
-        <source>Sensor: %1</source>
-        <translation>Czujnik: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="169"/>
-        <source>OK</source>
-        <translation>Sprawny</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="169"/>
-        <source>Error</source>
-        <translation>Błąd</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="188"/>
-        <source>Sensors</source>
-        <translation>Czujniki</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="219"/>
-        <source>Primary</source>
-        <translation>Główny</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="233"/>
-        <source>Invalid reading</source>
-        <translation>Nieprawidłowy odczyt</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="234"/>
-        <source>Value: %1 °C</source>
-        <translation>Wartość: %1 °C</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="244"/>
-        <source>Age: %1 ms</source>
-        <translation>Wiek: %1 ms</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="256"/>
-        <source>No sensors reported yet</source>
-        <translation>Brak zgłoszonych czujników</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="281"/>
-        <source>Read status</source>
-        <translation>Odczytaj status</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="307"/>
-        <source>Stop monitoring</source>
-        <translation>Zatrzymaj monitorowanie</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="308"/>
-        <source>Resume monitoring</source>
-        <translation>Wznów monitorowanie</translation>
     </message>
 </context>
 <context>

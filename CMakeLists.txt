@@ -40,6 +40,8 @@ qt_add_qml_module(HeatControl
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
+        qml/pages/DashboardPage.qml
+        qml/pages/SettingsPage.qml
     SOURCES
         src/app/AppController.h
         src/app/AppController.cpp
