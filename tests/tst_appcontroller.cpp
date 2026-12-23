@@ -615,6 +615,276 @@ void AppControllerTest::updatesCommunicationErrorWhenMessageChanges()
     QCOMPARE(communicationErrorSpy.count(), 2);
 }
 
+void AppControllerTest::detectsApiVersionChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::apiVersionChanged);
+
+    DeviceStatus status;
+    status.api_version = 1;
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.apiVersion(), 1);
+    QCOMPARE(spy.count(), 1);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 1);
+
+    status.api_version = 2;
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.apiVersion(), 2);
+    QCOMPARE(spy.count(), 2);
+}
+
+void AppControllerTest::detectsHeaterPowerChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::heaterPowerChanged);
+
+    DeviceStatus status;
+    status.heater_power = 50.0;
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.heaterPower(), 50.0);
+    QCOMPARE(spy.count(), 1);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 1);
+
+    status.heater_power = 75.0;
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.heaterPower(), 75.0);
+    QCOMPARE(spy.count(), 2);
+}
+
+void AppControllerTest::detectsHeaterFaultChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::heaterFaultChanged);
+
+    DeviceStatus status;
+    status.heater_fault = "none";
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.heaterFault(), QStringLiteral("none"));
+    QCOMPARE(spy.count(), 1);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 1);
+
+    status.heater_fault = "overtemperature";
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.heaterFault(), QStringLiteral("overtemperature"));
+    QCOMPARE(spy.count(), 2);
+}
+
+void AppControllerTest::passesPrimarySensorId()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    DeviceStatus status;
+    status.primary_sensor_id = QStringLiteral("sensor_1");
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.primarySensorId(),
+             QStringLiteral("sensor_1"));
+
+    status.primary_sensor_id = std::nullopt;
+    client.simulateStatusReceived(status);
+
+    QVERIFY(controller.primarySensorId().isEmpty());
+}
+
+void AppControllerTest::passesSensorList()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    DeviceStatus status;
+
+    SensorStatus sensor1;
+    sensor1.id = QStringLiteral("sensor_1");
+    sensor1.value = 25.5;
+    sensor1.age_ms = 100;
+
+    SensorStatus sensor2;
+    sensor2.id = QStringLiteral("sensor_2");
+    sensor2.value = std::nullopt;
+    sensor2.age_ms = 250;
+
+    status.sensors.append(sensor1);
+    status.sensors.append(sensor2);
+
+    client.simulateStatusReceived(status);
+
+    const QVariantList sensors = controller.sensors();
+
+    QCOMPARE(sensors.size(), 2);
+
+    const QVariantMap first = sensors[0].toMap();
+
+    QCOMPARE(first.value("id").toString(),
+             QStringLiteral("sensor_1"));
+    QVERIFY(first.value("value").isValid());
+    QCOMPARE(first.value("value").toDouble(), 25.5);
+    QCOMPARE(first.value("age_ms").toLongLong(), qint64(100));
+
+    const QVariantMap second = sensors[1].toMap();
+
+    QCOMPARE(second.value("id").toString(),
+             QStringLiteral("sensor_2"));
+    QVERIFY(!second.value("value").isValid());
+    QCOMPARE(second.value("age_ms").toLongLong(), qint64(250));
+}
+
+void AppControllerTest::detectsPrimarySensorIdChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::primarySensorChanged);
+
+    DeviceStatus status;
+    status.primary_sensor_id = QStringLiteral("sensor_1");
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.primarySensorId(), QStringLiteral("sensor_1"));
+    QCOMPARE(spy.count(), 1);
+
+    status.primary_sensor_id = QStringLiteral("sensor_2");
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.primarySensorId(), QStringLiteral("sensor_2"));
+    QCOMPARE(spy.count(), 2);
+}
+
+void AppControllerTest::doesNotEmitPrimarySensorChangedForSameId()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::primarySensorChanged);
+
+    DeviceStatus status;
+    status.primary_sensor_id = QStringLiteral("sensor_1");
+
+    client.simulateStatusReceived(status);
+    QCOMPARE(spy.count(), 1);
+
+    client.simulateStatusReceived(status);
+    QCOMPARE(spy.count(), 1);
+}
+
+void AppControllerTest::detectsSensorValueChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::sensorsChanged);
+
+    DeviceStatus status;
+
+    SensorStatus sensor;
+    sensor.id = QStringLiteral("sensor_1");
+    sensor.value = 25.0;
+    sensor.age_ms = 100;
+
+    status.sensors.append(sensor);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 1);
+
+    status.sensors[0].value = 26.5;
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 2);
+
+    const QVariantMap result = controller.sensors()[0].toMap();
+    QCOMPARE(result.value("value").toDouble(), 26.5);
+}
+
+void AppControllerTest::detectsSensorAgeChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::sensorsChanged);
+
+    DeviceStatus status;
+
+    SensorStatus sensor;
+    sensor.id = QStringLiteral("sensor_1");
+    sensor.value = 25.0;
+    sensor.age_ms = 100;
+
+    status.sensors.append(sensor);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 1);
+
+    status.sensors[0].age_ms = 200;
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(spy.count(), 2);
+
+    const QVariantMap result = controller.sensors()[0].toMap();
+    QCOMPARE(result.value("age_ms").toLongLong(), qint64(200));
+}
+
+void AppControllerTest::detectsSensorCountChanges()
+{
+    FakeEsp32Client client;
+    AppController controller(&client);
+
+    QSignalSpy spy(&controller, &AppController::sensorsChanged);
+
+    DeviceStatus status;
+
+    SensorStatus sensor1;
+    sensor1.id = QStringLiteral("sensor_1");
+    sensor1.value = 25.0;
+    sensor1.age_ms = 100;
+
+    status.sensors.append(sensor1);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.sensors().size(), 1);
+    QCOMPARE(spy.count(), 1);
+
+    SensorStatus sensor2;
+    sensor2.id = QStringLiteral("sensor_2");
+    sensor2.value = 30.0;
+    sensor2.age_ms = 150;
+
+    status.sensors.append(sensor2);
+
+    client.simulateStatusReceived(status);
+
+    QCOMPARE(controller.sensors().size(), 2);
+    QCOMPARE(spy.count(), 2);
+}
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_ANDROID

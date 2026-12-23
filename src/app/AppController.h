@@ -2,6 +2,8 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QVariantList>
+#include <optional>
 #include "src/network/IDeviceClient.h"
 #include "src/network/DeviceStatus.h"
 
@@ -19,6 +21,11 @@ class AppController : public QObject
     Q_PROPERTY(bool monitoring READ isMonitoring NOTIFY monitoringChanged)
     Q_PROPERTY(int pollInterval READ pollInterval WRITE setPollInterval NOTIFY pollIntervalChanged)
     Q_PROPERTY(int statusTimeout READ statusTimeout WRITE setStatusTimeout NOTIFY statusTimeoutChanged)
+    Q_PROPERTY(int apiVersion READ apiVersion NOTIFY apiVersionChanged)
+    Q_PROPERTY(double heaterPower READ heaterPower NOTIFY heaterPowerChanged)
+    Q_PROPERTY(QString heaterFault READ heaterFault NOTIFY heaterFaultChanged)
+    Q_PROPERTY(QString primarySensorId READ primarySensorId NOTIFY primarySensorChanged)
+    Q_PROPERTY(QVariantList sensors READ sensors NOTIFY sensorsChanged)
 public:
     explicit AppController(IDeviceClient *deviceClient,
                            QObject *parent = nullptr);
@@ -39,6 +46,11 @@ public:
     bool isTemperatureValid() const;
     bool isStatusStale() const;
     bool isMonitoring() const;
+    int apiVersion() const;
+    double heaterPower() const;
+    QString heaterFault() const;
+    QString primarySensorId() const;
+    QVariantList sensors() const;
 signals:
     void temperatureChanged();
     void targetTemperatureChanged();
@@ -51,6 +63,11 @@ signals:
     void monitoringChanged();
     void pollIntervalChanged();
     void statusTimeoutChanged();
+    void apiVersionChanged();
+    void heaterPowerChanged();
+    void heaterFaultChanged();
+    void primarySensorChanged();
+    void sensorsChanged();
 private:
     IDeviceClient *m_deviceClient;
     struct DeviceStatus m_deviceStatus;

@@ -4,12 +4,12 @@
 <context>
     <name>Esp32Client</name>
     <message>
-        <location filename="../src/network/Esp32Client.cpp" line="45"/>
+        <location filename="../src/network/Esp32Client.cpp" line="143"/>
         <source>Request timed out</source>
         <translation>Przekroczono czas oczekiwania na odpowiedź</translation>
     </message>
     <message>
-        <location filename="../src/network/Esp32Client.cpp" line="103"/>
+        <location filename="../src/network/Esp32Client.cpp" line="344"/>
         <source>Invalid or missing fields in JSON response</source>
         <translation>Nieprawidłowe lub brakujące pola w odpowiedzi JSON</translation>
     </message>
@@ -92,17 +92,47 @@
         <translation>Błąd</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="198"/>
+        <location filename="../qml/Main.qml" line="188"/>
+        <source>Sensors</source>
+        <translation>Czujniki</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="219"/>
+        <source>Primary</source>
+        <translation>Główny</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="233"/>
+        <source>Invalid reading</source>
+        <translation>Nieprawidłowy odczyt</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="234"/>
+        <source>Value: %1 °C</source>
+        <translation>Wartość: %1 °C</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="244"/>
+        <source>Age: %1 ms</source>
+        <translation>Wiek: %1 ms</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="256"/>
+        <source>No sensors reported yet</source>
+        <translation>Brak zgłoszonych czujników</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="281"/>
         <source>Read status</source>
         <translation>Odczytaj status</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="224"/>
+        <location filename="../qml/Main.qml" line="307"/>
         <source>Stop monitoring</source>
         <translation>Zatrzymaj monitorowanie</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="225"/>
+        <location filename="../qml/Main.qml" line="308"/>
         <source>Resume monitoring</source>
         <translation>Wznów monitorowanie</translation>
     </message>

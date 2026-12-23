@@ -176,6 +176,89 @@ Window {
                 visible: appController.statusAvailable
             }
 
+
+            Column {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8
+
+                visible: appController.statusAvailable
+
+                Text {
+                    text: qsTr("Sensors")
+                    color: theme.text
+                    font.pixelSize: 20
+                    font.bold: true
+                }
+
+                Repeater {
+                    model: appController.sensors
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        width: parent.width
+                        height: sensorInfo.implicitHeight + 20
+
+                        color: theme.buttonBackground
+                        border.color: theme.buttonBorder
+                        radius: 8
+
+                        Column {
+                            id: sensorInfo
+
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 5
+
+                            Text {
+                                width: parent.width
+
+                                text: modelData.id
+                                      + (modelData.id === appController.primarySensorId
+                                         ? " (" + qsTr("Primary") + ")"
+                                         : "")
+
+                                color: theme.text
+                                font.pixelSize: 16
+                                font.bold: true
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Text {
+                                width: parent.width
+
+                                text: modelData.value === undefined
+                                      || modelData.value === null
+                                      ? qsTr("Invalid reading")
+                                      : qsTr("Value: %1 °C").arg(modelData.value.toFixed(2))
+
+                                color: theme.text
+                                font.pixelSize: 14
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Text {
+                                width: parent.width
+
+                                text: qsTr("Age: %1 ms").arg(modelData.age_ms)
+
+                                color: theme.text
+                                font.pixelSize: 14
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: appController.sensors.length === 0
+
+                    text: qsTr("No sensors reported yet")
+                    color: theme.text
+                    font.pixelSize: 14
+                }
+            }
+
             Text {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter

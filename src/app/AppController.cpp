@@ -5,8 +5,36 @@
 constexpr double tolerance = 0.01;
 constexpr double comparisonEpsilon = 1e-9;
 
+namespace {
+
+bool sensorListsEqual(
+    const QVector<SensorStatus> &first,
+    const QVector<SensorStatus> &second)
+{
+    if (first.size() != second.size()) {
+        return false;
+    }
+
+    for (qsizetype i = 0; i < first.size(); ++i) {
+        const SensorStatus &a = first[i];
+        const SensorStatus &b = second[i];
+
+        if (a.id != b.id ||
+            a.value != b.value ||
+            a.age_ms != b.age_ms) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+}
+
 AppController::AppController(IDeviceClient *deviceClient,QObject *parent) : QObject(parent), m_deviceClient(deviceClient){
-    Q_ASSERT(m_deviceClient != nullptr);
+    if (!m_deviceClient) {
+        qFatal("AppController requires a valid IDeviceClient instance");
+    }
     connect(m_deviceClient, &IDeviceClient::statusReceived,
             this, &AppController::onStatusReceived);
     connect(m_deviceClient, &IDeviceClient::communicationError,
@@ -74,9 +102,10 @@ bool AppController::isMonitoring() const{
     return m_monitoring;
 }
 
-double AppController::readTemperature() const{
-    return m_deviceStatus.temperature;
+double AppController::readTemperature() const {
+    return m_deviceStatus.temperature.value_or(0.0);
 }
+
 double AppController::readTargetTemperature() const{
     return m_deviceStatus.target_temperature;
 }
@@ -102,6 +131,45 @@ bool AppController::isStatusStale() const{
     return m_statusStale;
 }
 
+int AppController::apiVersion() const
+{
+    return m_deviceStatus.api_version;
+}
+
+double AppController::heaterPower() const
+{
+    return m_deviceStatus.heater_power;
+}
+
+QString AppController::heaterFault() const
+{
+    return m_deviceStatus.heater_fault;
+}
+
+QString AppController::primarySensorId() const
+{
+    return m_deviceStatus.primary_sensor_id.value_or(QString{});
+}
+
+QVariantList AppController::sensors() const
+{
+    QVariantList result;
+
+    for (const SensorStatus &sensor : m_deviceStatus.sensors) {
+        QVariantMap item;
+
+        item.insert("id", sensor.id);
+        item.insert("value", sensor.value.has_value()
+                                 ? QVariant(*sensor.value)
+                                 : QVariant{});
+        item.insert("age_ms", sensor.age_ms);
+
+        result.append(item);
+    }
+
+    return result;
+}
+
 void AppController::onStatusTimeout(){
     if(!m_statusStale){
         m_statusStale = true;
@@ -109,55 +177,116 @@ void AppController::onStatusTimeout(){
     }
 }
 
-void AppController::onStatusReceived(DeviceStatus status){
+void AppController::onStatusReceived(DeviceStatus status)
+{
     const bool temperatureChangedFlag =
-        std::abs(m_deviceStatus.temperature - status.temperature)
-        > tolerance + comparisonEpsilon;
+        m_deviceStatus.temperature != status.temperature &&
+        (
+            !m_deviceStatus.temperature.has_value() ||
+            !status.temperature.has_value() ||
+            std::abs(*m_deviceStatus.temperature - *status.temperature)
+                > tolerance + comparisonEpsilon
+            );
+
     const bool targetTemperatureChangedFlag =
         std::abs(m_deviceStatus.target_temperature - status.target_temperature)
         > tolerance + comparisonEpsilon;
-    const bool sensorOkChangedFlag = (status.sensor_ok != m_deviceStatus.sensor_ok);
-    const bool heaterEnabledChangedFlag = (status.heater_enabled != m_deviceStatus.heater_enabled);
-    const bool temperatureInRange =
-        std::isfinite(status.temperature) &&
-        status.temperature >= -55.0 &&
-        status.temperature <= 125.0;
-    const bool newTemperatureValid = temperatureInRange && status.sensor_ok;
-    const bool temperatureValidityChangedFlag = (m_temperatureValid != newTemperatureValid);
 
+    const bool sensorOkChangedFlag =
+        (status.sensor_ok != m_deviceStatus.sensor_ok);
+
+    const bool heaterEnabledChangedFlag =
+        (status.heater_enabled != m_deviceStatus.heater_enabled);
+
+    const bool temperatureInRange =
+        status.temperature.has_value() &&
+        std::isfinite(*status.temperature) &&
+        *status.temperature >= -55.0 &&
+        *status.temperature <= 125.0;
+
+    const bool newTemperatureValid =
+        temperatureInRange && status.sensor_ok;
+
+    const bool temperatureValidityChangedFlag =
+        (m_temperatureValid != newTemperatureValid);
+
+    const bool apiVersionChangedFlag =
+        m_deviceStatus.api_version != status.api_version;
+
+    const bool heaterPowerChangedFlag =
+        std::abs(m_deviceStatus.heater_power - status.heater_power)
+        > comparisonEpsilon;
+
+    const bool heaterFaultChangedFlag =
+        m_deviceStatus.heater_fault != status.heater_fault;
+
+    const bool primarySensorChangedFlag =
+        m_deviceStatus.primary_sensor_id != status.primary_sensor_id;
+
+    const bool sensorsChangedFlag =
+        !sensorListsEqual(m_deviceStatus.sensors, status.sensors);
 
     m_deviceStatus = status;
     m_temperatureValid = newTemperatureValid;
 
-    if(temperatureChangedFlag){
+    if (primarySensorChangedFlag) {
+        emit primarySensorChanged();
+    }
+
+    if (sensorsChangedFlag) {
+        emit sensorsChanged();
+    }
+
+    if (apiVersionChangedFlag) {
+        emit apiVersionChanged();
+    }
+
+    if (heaterPowerChangedFlag) {
+        emit heaterPowerChanged();
+    }
+
+    if (heaterFaultChangedFlag) {
+        emit heaterFaultChanged();
+    }
+
+    if (temperatureChangedFlag) {
         emit temperatureChanged();
     }
-    if(targetTemperatureChangedFlag){
-       emit targetTemperatureChanged();
+
+    if (targetTemperatureChangedFlag) {
+        emit targetTemperatureChanged();
     }
-    if(sensorOkChangedFlag){
+
+    if (sensorOkChangedFlag) {
         emit sensorStateChanged();
     }
-    if(heaterEnabledChangedFlag){
+
+    if (heaterEnabledChangedFlag) {
         emit heaterStateChanged();
     }
+
+    if (temperatureValidityChangedFlag) {
+        emit temperatureValidityChanged();
+    }
+
+    if (!m_hasValidStatus) {
+        m_hasValidStatus = true;
+        emit statusAvailableChanged();
+    }
+
+    if (m_statusStale) {
+        m_statusStale = false;
+        emit statusStaleChanged();
+    }
+
     if (!m_errorMessage.isEmpty()) {
         m_errorMessage.clear();
         emit communicationErrorChanged();
     }
-    if(temperatureValidityChangedFlag){
-        emit temperatureValidityChanged();
-    }
-    if(!m_hasValidStatus){
-        m_hasValidStatus = true;
-        emit statusAvailableChanged();
-    }
-    if(m_statusStale){
-        m_statusStale = false;
-        emit statusStaleChanged();
-    }
+
     m_statusTimer.start();
 }
+
 
 void AppController::onCommunicationError(const QString &message){
 

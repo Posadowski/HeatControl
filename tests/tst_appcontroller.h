@@ -35,4 +35,14 @@ private slots:
     void doesNotEmitCommunicationErrorChangedForSameMessage();
     void clearsCommunicationErrorAfterReceivingStatus();
     void updatesCommunicationErrorWhenMessageChanges();
+    void detectsApiVersionChanges();
+    void detectsHeaterPowerChanges();
+    void detectsHeaterFaultChanges();
+    void passesPrimarySensorId();
+    void passesSensorList();
+    void detectsPrimarySensorIdChanges();
+    void doesNotEmitPrimarySensorChangedForSameId();
+    void detectsSensorValueChanges();
+    void detectsSensorAgeChanges();
+    void detectsSensorCountChanges();
 };

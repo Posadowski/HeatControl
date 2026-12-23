@@ -18,4 +18,16 @@ private slots:
     void changeTimeoutValue();
     void invalidTimeoutUsesDefault();
     void handlesRequestTimeout();
+    void acceptsNullTemperature();
+    void rejectsUnsupportedApiVersion();
+    void rejectsInvalidSensorAge();
+    void rejectsInvalidSensorValue();
+    void rejectsEmptySensorId();
+    void rejectsInvalidHeaterPower();
+    void rejectsHeaterPowerAboveMaximum();
+    void rejectsUnknownHeaterFault();
+    void rejectsEmptyPrimarySensorId();
+    void acceptsStatusWithoutSensors();
+    void preservesLastValidStatusAfterInvalidResponse();
+    void acceptsMaximumHeaterPower();
 };
