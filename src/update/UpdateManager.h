@@ -78,6 +78,15 @@ signals:
     void downloadedFilePathChanged();
     void downloadFinished();
 
+protected:
+    virtual QString updaterPath() const;
+    virtual QString installedApplicationPath() const;
+    virtual bool startInstaller(
+        const QString &program,
+        const QStringList &arguments
+        );
+    virtual void quitApplication();
+
 private slots:
     void handleReply();
     void handleDownloadReadyRead();

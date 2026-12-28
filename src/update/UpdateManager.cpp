@@ -682,6 +682,42 @@ void UpdateManager::setDownloadedFilePath(const QString &path)
     emit downloadedFilePathChanged();
 }
 
+QString UpdateManager::updaterPath() const
+{
+#if defined(Q_OS_LINUX)
+    return QDir(QCoreApplication::applicationDirPath())
+        .filePath("HeatControlLinuxUpdater");
+#elif defined(Q_OS_WIN)
+    return QDir(QCoreApplication::applicationDirPath())
+        .filePath("HeatControlUpdater.exe");
+#else
+    return {};
+#endif
+}
+
+QString UpdateManager::installedApplicationPath() const
+{
+#if defined(Q_OS_LINUX)
+    return qEnvironmentVariable("APPIMAGE");
+#elif defined(Q_OS_WIN)
+    return QCoreApplication::applicationFilePath();
+#else
+    return {};
+#endif
+}
+
+bool UpdateManager::startInstaller(
+    const QString &program,
+    const QStringList &arguments
+    )
+{
+    return QProcess::startDetached(program, arguments);
+}
+
+void UpdateManager::quitApplication()
+{
+    QCoreApplication::quit();
+}
 
 void UpdateManager::installUpdate()
 {
@@ -703,7 +739,7 @@ void UpdateManager::installUpdate()
 #if defined(Q_OS_LINUX)
 
     const QString installedApplicationPath =
-        qEnvironmentVariable("APPIMAGE");
+        this->installedApplicationPath();
 
     if (installedApplicationPath.isEmpty()) {
         setErrorMessage(
@@ -722,9 +758,7 @@ void UpdateManager::installUpdate()
         return;
     }
 
-    const QString updaterPath =
-        QDir(QCoreApplication::applicationDirPath())
-            .filePath("HeatControlLinuxUpdater");
+    const QString updaterPath = this->updaterPath();
 
     const QFileInfo updaterInfo(updaterPath);
 
@@ -738,7 +772,7 @@ void UpdateManager::installUpdate()
 #elif defined(Q_OS_WIN)
 
     const QString installedApplicationPath =
-        QCoreApplication::applicationFilePath();
+        this->installedApplicationPath();
 
     const QFileInfo installedInfo(installedApplicationPath);
 
@@ -748,9 +782,7 @@ void UpdateManager::installUpdate()
         return;
     }
 
-    const QString updaterPath =
-        QDir(QCoreApplication::applicationDirPath())
-            .filePath("HeatControlUpdater.exe");
+    const QString updaterPath = this->updaterPath();
 
     const QFileInfo updaterInfo(updaterPath);
 
@@ -778,10 +810,10 @@ void UpdateManager::installUpdate()
 
     setErrorMessage({});
 
-    if (!QProcess::startDetached(updaterPath, arguments)) {
+    if (!startInstaller(updaterPath, arguments)) {
         setErrorMessage(tr("Unable to start the update installer."));
         return;
     }
 
-    QCoreApplication::quit();
+    quitApplication();
 }

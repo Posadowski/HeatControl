@@ -1,4 +1,3 @@
-
 #include "tst_updatemanager.h"
 #include "src/update/UpdateManager.h"
 
@@ -20,6 +19,72 @@
 #include <QThread>
 
 namespace {
+
+class TestUpdateManager : public UpdateManager
+{
+public:
+    using UpdateManager::UpdateManager;
+
+    QString testUpdaterPath;
+    QString testInstalledApplicationPath;
+
+    QString startedProgram;
+    QStringList startedArguments;
+
+    bool installerStartResult = true;
+    bool installerStarted = false;
+    bool applicationQuit = false;
+
+protected:
+    QString updaterPath() const override
+    {
+        return testUpdaterPath;
+    }
+
+    QString installedApplicationPath() const override
+    {
+        return testInstalledApplicationPath;
+    }
+
+    bool startInstaller(
+        const QString &program,
+        const QStringList &arguments
+        ) override
+    {
+        installerStarted = true;
+        startedProgram = program;
+        startedArguments = arguments;
+
+        return installerStartResult;
+    }
+
+    void quitApplication() override
+    {
+        applicationQuit = true;
+    }
+};
+
+bool createExecutableFile(const QString &path)
+{
+    QFile file(path);
+
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+
+    if (file.write("test") != 4) {
+        return false;
+    }
+
+    file.close();
+
+    return QFile::setPermissions(
+        path,
+        QFileDevice::ReadOwner
+            | QFileDevice::WriteOwner
+            | QFileDevice::ExeOwner
+        );
+}
 
 QByteArray createReleaseResponse(
     const QString &tagName,
@@ -910,6 +975,199 @@ void UpdateManagerTest::installUpdateRejectsMissingDownloadedFile()
     QVERIFY(!manager.errorMessage().isEmpty());
     QVERIFY(manager.downloadedFilePath() == path);
     QVERIFY(!manager.downloading());
+}
+
+void UpdateManagerTest::installUpdateStartsInstallerAndQuits()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString fileName =
+        QStringLiteral("test-install-success.zip");
+
+    const QString updaterFileName =
+#ifdef Q_OS_WIN
+        QStringLiteral("HeatControlUpdater.exe");
+#else
+        QStringLiteral("HeatControlLinuxUpdater");
+#endif
+
+    const QString installedFileName =
+#ifdef Q_OS_WIN
+        QStringLiteral("HeatControl.exe");
+#else
+        QStringLiteral("HeatControl.AppImage");
+#endif
+
+    const QString updaterPath =
+        temporaryDirectory.filePath(updaterFileName);
+
+    const QString installedPath =
+        temporaryDirectory.filePath(installedFileName);
+
+    QVERIFY(createExecutableFile(updaterPath));
+    QVERIFY(createExecutableFile(installedPath));
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl test update file");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    removeDownloadedFile(fileName);
+
+    TestUpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    manager.testUpdaterPath = updaterPath;
+    manager.testInstalledApplicationPath = installedPath;
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    const QString downloadedPath = manager.downloadedFilePath();
+
+    QVERIFY(!downloadedPath.isEmpty());
+    QVERIFY(QFile::exists(downloadedPath));
+
+    manager.installUpdate();
+
+    QVERIFY(manager.errorMessage().isEmpty());
+    QVERIFY(manager.installerStarted);
+    QVERIFY(manager.applicationQuit);
+
+    QCOMPARE(manager.startedProgram, updaterPath);
+    QCOMPARE(manager.startedArguments.size(), 3);
+
+    QCOMPARE(
+        manager.startedArguments.at(0),
+        QString::number(QCoreApplication::applicationPid())
+        );
+
+    QCOMPARE(
+        manager.startedArguments.at(1),
+        QFileInfo(downloadedPath).absoluteFilePath()
+        );
+
+    QCOMPARE(
+        manager.startedArguments.at(2),
+        installedPath
+        );
+
+    removeDownloadedFile(fileName);
+}
+
+void UpdateManagerTest::installUpdateHandlesInstallerStartFailure()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString updaterFileName =
+#ifdef Q_OS_WIN
+        QStringLiteral("HeatControlUpdater.exe");
+#else
+        QStringLiteral("HeatControlLinuxUpdater");
+#endif
+
+    const QString installedFileName =
+#ifdef Q_OS_WIN
+        QStringLiteral("HeatControl.exe");
+#else
+        QStringLiteral("HeatControl.AppImage");
+#endif
+
+    const QString updaterPath =
+        temporaryDirectory.filePath(updaterFileName);
+
+    const QString installedPath =
+        temporaryDirectory.filePath(installedFileName);
+
+    QVERIFY(createExecutableFile(updaterPath));
+    QVERIFY(createExecutableFile(installedPath));
+
+    const QString fileName =
+        QStringLiteral("test-install-failure.zip");
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl test update file");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    removeDownloadedFile(fileName);
+
+    TestUpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    manager.testUpdaterPath = updaterPath;
+    manager.testInstalledApplicationPath = installedPath;
+    manager.installerStartResult = false;
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    QVERIFY(!manager.downloadedFilePath().isEmpty());
+
+    manager.installUpdate();
+
+    QVERIFY(manager.installerStarted);
+    QVERIFY(!manager.applicationQuit);
+    QVERIFY(!manager.errorMessage().isEmpty());
+
+    QCOMPARE(
+        manager.errorMessage(),
+        QStringLiteral("Unable to start the update installer.")
+        );
+
+    removeDownloadedFile(fileName);
 }
 
 int main(int argc, char *argv[])

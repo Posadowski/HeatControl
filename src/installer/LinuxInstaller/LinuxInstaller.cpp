@@ -20,9 +20,11 @@
 
 int LinuxInstaller::run(int argc, char *argv[])
 {
-    Q_UNUSED(argc);
+    QStringList arguments;
 
-    const QStringList arguments = QCoreApplication::arguments();
+    for (int i = 0; i < argc; ++i) {
+        arguments.append(QString::fromLocal8Bit(argv[i]));
+    }
 
     unsigned long processId = 0;
     QString downloadedAppImagePath;

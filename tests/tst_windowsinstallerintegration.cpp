@@ -7,6 +7,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
+#include <QElapsedTimer>
+#include <QProcess>
 #include <QtTest/QTest>
 #include <QtTest/QSignalSpy>
 
@@ -106,6 +108,21 @@ private:
         Q_UNUSED(arguments);
 
         return false;
+    }
+};
+
+class RestartSuccessfulWindowsInstaller : public WindowsInstaller
+{
+private:
+    bool restartApplication(
+        const QString &applicationPath,
+        const QStringList &arguments = {}
+        ) const override
+    {
+        Q_UNUSED(applicationPath);
+        Q_UNUSED(arguments);
+
+        return true;
     }
 };
 
@@ -323,22 +340,47 @@ void WindowsInstallerIntegrationTest::rollsBackWhenApplicationRestartFails()
     const QString root = temporaryDirectory.path();
     const QString installDirectory = root + "/install";
     const QString binaryDirectory = installDirectory + "/bin";
-    const QString archivePath = root + "/update.zip";
 
     const QString applicationPath =
         binaryDirectory + "/HeatControl.exe";
 
+    const QString libraryPath =
+        binaryDirectory + "/Qt6Core.dll";
+
+    const QString userFilePath =
+        installDirectory + "/config/user-settings.ini";
+
+    const QString newPluginPath =
+        installDirectory + "/plugins/platforms/qwindows.dll";
+
+    const QString archivePath = root + "/update.zip";
+
     const QByteArray oldApplication = "old application";
+    const QByteArray oldLibrary = "old library";
+    const QByteArray userSettings = "user configuration";
+
     const QByteArray newApplication = "new application";
+    const QByteArray newLibrary = "new library";
+    const QByteArray newPlugin = "new platform plugin";
 
     // Prepare the previous application version.
     QVERIFY(writeFile(applicationPath, oldApplication));
+    QVERIFY(writeFile(libraryPath, oldLibrary));
+    QVERIFY(writeFile(userFilePath, userSettings));
 
-    // Create an update containing a replacement executable.
+    // Create an update containing replacement and new files.
     QVERIFY(createZipArchive(
         archivePath,
-        {"bin/HeatControl.exe"},
-        {newApplication}));
+        {
+            "bin/HeatControl.exe",
+            "bin/Qt6Core.dll",
+            "plugins/platforms/qwindows.dll"
+        },
+        {
+            newApplication,
+            newLibrary,
+            newPlugin
+        }));
 
     // Use an invalid process ID to simulate an already terminated process.
     QByteArray programName = "HeatControlUpdater";
@@ -360,8 +402,312 @@ void WindowsInstallerIntegrationTest::rollsBackWhenApplicationRestartFails()
     // Restart must fail, but rollback must succeed.
     QCOMPARE(result, 7);
 
-    // The previous application executable must be restored.
+    // Previous application files must be restored.
     QCOMPARE(readFile(applicationPath), oldApplication);
+    QCOMPARE(readFile(libraryPath), oldLibrary);
+
+    // The newly installed plugin must be removed.
+    QVERIFY(!QFileInfo::exists(newPluginPath));
+
+    // Existing user configuration must remain unchanged.
+    QCOMPARE(readFile(userFilePath), userSettings);
+}
+
+void WindowsInstallerIntegrationTest::rejectsInvalidArchive()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString root = temporaryDirectory.path();
+    const QString installDirectory = root + "/install";
+    const QString binaryDirectory = installDirectory + "/bin";
+
+    const QString applicationPath =
+        binaryDirectory + "/HeatControl.exe";
+
+    const QString archivePath = root + "/update.zip";
+
+    const QByteArray originalApplication = "old application";
+
+    QVERIFY(writeFile(applicationPath, originalApplication));
+
+    // Create an invalid ZIP archive.
+    QVERIFY(writeFile(
+        archivePath,
+        QByteArrayLiteral("This is not a ZIP archive")
+        ));
+
+    // Use an invalid process ID to simulate an already terminated process.
+    QByteArray programName = "HeatControlUpdater";
+    QByteArray processId = "4294967295";
+    QByteArray encodedArchivePath = QFile::encodeName(archivePath);
+    QByteArray encodedApplicationPath = QFile::encodeName(applicationPath);
+
+    char *arguments[] = {
+        programName.data(),
+        processId.data(),
+        encodedArchivePath.data(),
+        encodedApplicationPath.data()
+    };
+
+    WindowsInstaller installer;
+
+    const int result = installer.run(4, arguments);
+
+    QCOMPARE(result, 4);
+
+    // The original application must remain unchanged.
+    QCOMPARE(readFile(applicationPath), originalApplication);
+}
+
+void WindowsInstallerIntegrationTest::rejectsUnsafeArchiveEntries()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString root = temporaryDirectory.path();
+
+    const QStringList unsafeEntries = {
+        "../outside.txt",
+        "C:/outside.txt",
+        "CON.txt"
+    };
+
+    WindowsInstaller installer;
+
+    for (qsizetype i = 0; i < unsafeEntries.size(); ++i) {
+        const QString archivePath =
+            root + QStringLiteral("/unsafe-%1.zip").arg(i);
+
+        const QString extractedDirectory =
+            root + QStringLiteral("/extracted-%1").arg(i);
+
+        QVERIFY(createZipArchive(
+            archivePath,
+            {unsafeEntries.at(i)},
+            {QByteArrayLiteral("malicious content")}
+            ));
+
+        QStringList extractedFiles;
+
+        QVERIFY(!installer.extractArchive(
+            archivePath,
+            extractedDirectory,
+            extractedFiles
+            ));
+
+        QVERIFY(extractedFiles.isEmpty());
+
+        // No files must be extracted after validation failure.
+        QVERIFY(!QFileInfo::exists(extractedDirectory));
+
+        // The traversal entry must not create a file outside the destination.
+        QVERIFY(!QFileInfo::exists(root + "/outside.txt"));
+    }
+}
+
+void WindowsInstallerIntegrationTest::waitsForApplicationToExit()
+{
+    QProcess process;
+
+    process.start(
+        QCoreApplication::applicationFilePath(),
+        {QStringLiteral("--process-helper")}
+        );
+
+    QVERIFY2(
+        process.waitForStarted(5000),
+        qPrintable(process.errorString())
+        );
+
+    const qint64 processId = process.processId();
+
+    QVERIFY(processId > 0);
+
+    WindowsInstaller installer;
+
+    QElapsedTimer timer;
+    timer.start();
+
+    const bool result = installer.waitForProcess(
+        static_cast<unsigned long>(processId)
+        );
+
+    const qint64 elapsed = timer.elapsed();
+
+    QVERIFY(result);
+
+    QVERIFY2(
+        elapsed >= 500,
+        qPrintable(
+            QStringLiteral(
+                "Installer did not wait long enough: %1 ms"
+                ).arg(elapsed)
+            )
+        );
+
+    QVERIFY(process.waitForFinished(5000));
+
+    QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(process.exitCode(), 0);
+}
+
+void WindowsInstallerIntegrationTest::rejectsProcessAccessFailure()
+{
+    WindowsInstaller installer;
+
+    const bool result = installer.waitForProcess(4);
+
+    QVERIFY2(
+        !result,
+        "Installer should reject a process access failure."
+        );
+}
+
+void WindowsInstallerIntegrationTest::doesNotOverwriteFilesOutsideInstallationDirectory()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString installationDirectory =
+        temporaryDirectory.filePath("install");
+
+    const QString applicationDirectory =
+        installationDirectory + "/bin";
+
+    const QString applicationPath =
+        applicationDirectory + "/HeatControl.exe";
+
+    const QString outsideFilePath =
+        temporaryDirectory.filePath("outside.txt");
+
+    const QString archivePath =
+        temporaryDirectory.filePath("malicious.zip");
+
+    QVERIFY(writeFile(
+        applicationPath,
+        QByteArray("original application")
+        ));
+
+    QVERIFY(writeFile(
+        outsideFilePath,
+        QByteArray("original outside file")
+        ));
+
+    const QString archiveEntry =
+        QDir::fromNativeSeparators(outsideFilePath);
+
+    QVERIFY(createZipArchive(
+        archivePath,
+        {archiveEntry},
+        {QByteArray("malicious content")}
+        ));
+
+    char applicationName[] = "HeatControlUpdater";
+    char processId[] = "4294967295";
+
+    const QByteArray archivePathBytes = archivePath.toLocal8Bit();
+    const QByteArray applicationPathBytes = applicationPath.toLocal8Bit();
+
+    char *arguments[] = {
+        applicationName,
+        processId,
+        const_cast<char *>(archivePathBytes.constData()),
+        const_cast<char *>(applicationPathBytes.constData())
+    };
+
+    WindowsInstaller installer;
+
+    const int result = installer.run(4, arguments);
+
+    QCOMPARE(result, 4);
+
+    QCOMPARE(
+        readFile(applicationPath),
+        QByteArray("original application")
+        );
+
+    QCOMPARE(
+        readFile(outsideFilePath),
+        QByteArray("original outside file")
+        );
+}
+
+void WindowsInstallerIntegrationTest::preservesExistingUserFiles()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString installationDirectory =
+        temporaryDirectory.filePath("install");
+
+    const QString applicationDirectory =
+        installationDirectory + "/bin";
+
+    const QString applicationPath =
+        applicationDirectory + "/HeatControl.exe";
+
+    const QString userFilePath =
+        installationDirectory + "/config/user-settings.ini";
+
+    const QString archivePath =
+        temporaryDirectory.filePath("update.zip");
+
+    QVERIFY(writeFile(
+        applicationPath,
+        QByteArray("old application")
+        ));
+
+    QVERIFY(writeFile(
+        userFilePath,
+        QByteArray("user configuration")
+        ));
+
+    QVERIFY(createZipArchive(
+        archivePath,
+        {
+            "bin/HeatControl.exe",
+            "bin/new-library.dll"
+        },
+        {
+            QByteArray("new application"),
+            QByteArray("new library")
+        }
+        ));
+
+    char applicationName[] = "HeatControlUpdater";
+    char processId[] = "4294967295";
+
+    const QByteArray archivePathBytes = archivePath.toLocal8Bit();
+    const QByteArray applicationPathBytes = applicationPath.toLocal8Bit();
+
+    char *arguments[] = {
+        applicationName,
+        processId,
+        const_cast<char *>(archivePathBytes.constData()),
+        const_cast<char *>(applicationPathBytes.constData())
+    };
+
+    RestartSuccessfulWindowsInstaller installer;
+
+    const int result = installer.run(4, arguments);
+
+    QCOMPARE(result, 0);
+
+    QCOMPARE(
+        readFile(applicationPath),
+        QByteArray("new application")
+        );
+
+    QCOMPARE(
+        readFile(installationDirectory + "/bin/new-library.dll"),
+        QByteArray("new library")
+        );
+
+    QCOMPARE(
+        readFile(userFilePath),
+        QByteArray("user configuration")
+        );
 }
 
 int main(int argc, char *argv[])
@@ -371,6 +717,12 @@ int main(int argc, char *argv[])
 #endif
 
     QCoreApplication app(argc, argv);
+
+    if (app.arguments().contains(QStringLiteral("--process-helper"))) {
+        QThread::msleep(1000);
+        return 0;
+    }
+
     WindowsInstallerIntegrationTest test;
     return QTest::qExec(&test, argc, argv);
 }

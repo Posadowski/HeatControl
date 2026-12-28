@@ -3,10 +3,21 @@
 #include <QString>
 #include <QStringList>
 
+class LinuxInstallerTest;
+
 class LinuxInstaller
 {
+    friend class LinuxInstallerTest;
+
 public:
+    virtual ~LinuxInstaller() = default;
+
     int run(int argc, char *argv[]);
+
+protected:
+    virtual bool restartApplication(
+        const QString &appImagePath
+        ) const;
 
 private:
     bool validateArguments(
@@ -22,6 +33,4 @@ private:
         const QString &path,
         bool requireExecutable
         ) const;
-
-    bool restartApplication(const QString &appImagePath) const;
 };

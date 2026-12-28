@@ -299,6 +299,16 @@ if(BUILD_TESTING)
                 miniz
         )
     endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_heatcontrol_test(TestsLinuxInstaller
+            tests/tst_linuxinstaller.cpp
+            tests/tst_linuxinstaller.h
+            src/installer/LinuxInstaller/LinuxInstaller.h
+            src/installer/LinuxInstaller/LinuxInstaller.cpp
+            src/installer/common/UpdateTransaction.h
+            src/installer/common/UpdateTransaction.cpp
+        )
+    endif()
 	get_property(
 		TEST_TARGETS
 		GLOBAL
