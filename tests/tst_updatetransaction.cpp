@@ -258,6 +258,98 @@ void UpdateTransactionTest::rollsBackAfterSuccessfulInstallation()
         );
 }
 
+void UpdateTransactionTest::preservesFilePermissions()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString sourceDirectory =
+        temporaryDirectory.filePath("source");
+
+    const QString destinationDirectory =
+        temporaryDirectory.filePath("destination");
+
+    const QString backupDirectory =
+        temporaryDirectory.filePath("backup");
+
+    const QString sourcePath =
+        sourceDirectory + "/app";
+
+    const QString destinationPath =
+        destinationDirectory + "/app";
+
+    QVERIFY(writeFile(sourcePath, "new application"));
+    QVERIFY(writeFile(destinationPath, "old application"));
+
+    QFileDevice::Permissions sourcePermissions =
+        QFileDevice::ReadOwner
+        | QFileDevice::WriteOwner;
+
+    QFileDevice::Permissions destinationPermissions =
+        QFileDevice::ReadOwner
+        | QFileDevice::WriteOwner;
+
+#ifdef Q_OS_LINUX
+    sourcePermissions |= QFileDevice::ExeOwner;
+#endif
+
+    QVERIFY(QFile::setPermissions(sourcePath, sourcePermissions));
+    QVERIFY(QFile::setPermissions(destinationPath, destinationPermissions));
+
+    UpdateTransaction transaction;
+    QStringList backedUpFiles;
+
+    // Install the new file.
+    QVERIFY(transaction.apply(
+        sourceDirectory,
+        destinationDirectory,
+        backupDirectory,
+        {"app"},
+        &backedUpFiles
+        ));
+
+    QCOMPARE(
+        readFile(destinationPath),
+        QByteArray("new application")
+        );
+
+    QFileDevice::Permissions installedPermissions =
+        QFileInfo(destinationPath).permissions();
+
+    QVERIFY(
+        (installedPermissions & sourcePermissions) == sourcePermissions
+        );
+
+#ifdef Q_OS_LINUX
+    QVERIFY(installedPermissions & QFileDevice::ExeOwner);
+#endif
+
+    // Restore the original file.
+    QVERIFY(transaction.rollback(
+        backupDirectory,
+        destinationDirectory,
+        backedUpFiles,
+        {"app"}
+        ));
+
+    QCOMPARE(
+        readFile(destinationPath),
+        QByteArray("old application")
+        );
+
+    const QFileDevice::Permissions restoredPermissions =
+        QFileInfo(destinationPath).permissions();
+
+    QVERIFY(
+        (restoredPermissions & destinationPermissions)
+        == destinationPermissions
+        );
+
+#ifdef Q_OS_LINUX
+    QVERIFY(!(restoredPermissions & QFileDevice::ExeOwner));
+#endif
+}
+
 void UpdateTransactionTest::acceptsValidRelativePaths()
 {
     QVERIFY(UpdateTransaction::isValidRelativePath("app.exe"));

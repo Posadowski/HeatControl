@@ -145,6 +145,9 @@ bool UpdateTransaction::copyFile(
         return false;
     }
 
+    // Preserve source file permissions.
+    const QFileDevice::Permissions permissions = sourceFile.permissions();
+
     const QFileInfo destinationInfo(destinationPath);
 
     if (!QDir().mkpath(destinationInfo.absolutePath())) {
@@ -176,6 +179,11 @@ bool UpdateTransaction::copyFile(
 
     if (!destinationFile.commit()) {
         qWarning() << "Cannot commit destination file:" << destinationPath;
+        return false;
+    }
+
+    if (!QFile::setPermissions(destinationPath, permissions)) {
+        qWarning() << "Cannot preserve file permissions:" << destinationPath;
         return false;
     }
 

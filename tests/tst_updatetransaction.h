@@ -12,6 +12,7 @@ private slots:
     void failsWhenBackupCannotBeCreated();
     void succeedsWithEmptyFileList();
     void rollsBackAfterSuccessfulInstallation();
+    void preservesFilePermissions();
 
     void acceptsValidRelativePaths();
     void rejectsUnsafeRelativePaths();
