@@ -12,14 +12,14 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 include(CTest)
 include(GNUInstallDirs)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS
+find_package(Qt6 6.9 REQUIRED COMPONENTS
     Quick
     Network
     QuickControls2
     LinguistTools
 )
 
-qt_standard_project_setup(REQUIRES 6.8)
+qt_standard_project_setup(REQUIRES 6.9)
 
 qt_add_executable(HeatControl
     src/main.cpp
@@ -33,6 +33,17 @@ target_compile_definitions(HeatControl
 if(IOS)
     set_target_properties(HeatControl PROPERTIES
         MACOSX_BUNDLE TRUE
+    )
+endif()
+
+if(ANDROID)
+    set_target_properties(HeatControl PROPERTIES
+        QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
+        QT_ANDROID_VERSION_CODE 200
+    )
+
+    qt_add_android_permission(HeatControl
+        NAME android.permission.REQUEST_INSTALL_PACKAGES
     )
 endif()
 
@@ -178,7 +189,7 @@ endif()
 
 if(BUILD_TESTING)
 
-    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS Test)
 
     function(add_heatcontrol_test target)
         qt_add_executable(${target}
