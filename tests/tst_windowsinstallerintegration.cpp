@@ -1,7 +1,7 @@
 #include "tst_windowsinstallerintegration.h"
 
 #include "WindowsInstaller.h"
-#include "UpdateTransaction.h"
+#include "src/installer/common/UpdateTransaction.h"
 
 #include <QDir>
 #include <QFile>

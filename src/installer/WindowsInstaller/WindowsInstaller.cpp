@@ -1,5 +1,5 @@
 #include "WindowsInstaller.h"
-#include "UpdateTransaction.h"
+#include "../common/UpdateTransaction.h"
 
 #include <QFileInfo>
 #include <QDir>

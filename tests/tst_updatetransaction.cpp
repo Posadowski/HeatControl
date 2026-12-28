@@ -1,6 +1,6 @@
 #include "tst_updatetransaction.h"
 
-#include "src/installer/WindowsInstaller/UpdateTransaction.h"
+#include "src/installer/common/UpdateTransaction.h"
 
 #include <QDir>
 #include <QFile>

@@ -54,8 +54,8 @@ if(WIN32)
         src/installer/WindowsInstaller/main.cpp
         src/installer/WindowsInstaller/WindowsInstaller.h
         src/installer/WindowsInstaller/WindowsInstaller.cpp
-        src/installer/WindowsInstaller/UpdateTransaction.h
-        src/installer/WindowsInstaller/UpdateTransaction.cpp
+        src/installer/common/UpdateTransaction.h
+        src/installer/common/UpdateTransaction.cpp
     )
 
     target_link_libraries(HeatControlUpdater
@@ -238,8 +238,8 @@ if(BUILD_TESTING)
     add_heatcontrol_test(TestsUpdateTransaction
         tests/tst_updatetransaction.cpp
         tests/tst_updatetransaction.h
-        src/installer/WindowsInstaller/UpdateTransaction.h
-        src/installer/WindowsInstaller/UpdateTransaction.cpp
+        src/installer/common/UpdateTransaction.h
+        src/installer/common/UpdateTransaction.cpp
     )
 
     if(WIN32)
@@ -248,8 +248,8 @@ if(BUILD_TESTING)
             tests/tst_windowsinstaller.h
             src/installer/WindowsInstaller/WindowsInstaller.h
             src/installer/WindowsInstaller/WindowsInstaller.cpp
-            src/installer/WindowsInstaller/UpdateTransaction.h
-            src/installer/WindowsInstaller/UpdateTransaction.cpp
+            src/installer/common/UpdateTransaction.h
+            src/installer/common/UpdateTransaction.cpp
         )
 
         target_link_libraries(TestsWindowsInstaller
@@ -262,8 +262,8 @@ if(BUILD_TESTING)
             tests/tst_windowsinstallerintegration.h
             src/installer/WindowsInstaller/WindowsInstaller.h
             src/installer/WindowsInstaller/WindowsInstaller.cpp
-            src/installer/WindowsInstaller/UpdateTransaction.h
-            src/installer/WindowsInstaller/UpdateTransaction.cpp
+            src/installer/common/UpdateTransaction.h
+            src/installer/common/UpdateTransaction.cpp
         )
 
         target_include_directories(TestsWindowsInstallerIntegration PRIVATE
