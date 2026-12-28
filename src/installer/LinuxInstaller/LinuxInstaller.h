@@ -18,7 +18,6 @@ protected:
     virtual bool restartApplication(
         const QString &appImagePath
         ) const;
-
 private:
     bool validateArguments(
         const QStringList &arguments,

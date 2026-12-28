@@ -309,6 +309,15 @@ if(BUILD_TESTING)
             src/installer/common/UpdateTransaction.h
             src/installer/common/UpdateTransaction.cpp
         )
+
+        add_heatcontrol_test(TestsLinuxUpdateIntegration
+            tests/tst_linuxupdateintegration.cpp
+            tests/tst_linuxupdateintegration.h
+            src/installer/LinuxInstaller/LinuxInstaller.h
+            src/installer/LinuxInstaller/LinuxInstaller.cpp
+            src/installer/common/UpdateTransaction.h
+            src/installer/common/UpdateTransaction.cpp
+        )
     endif()
 	get_property(
 		TEST_TARGETS

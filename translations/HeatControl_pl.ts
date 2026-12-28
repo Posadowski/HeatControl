@@ -421,47 +421,47 @@
         <translation>Nie udało się zapisać pobranej aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="689"/>
+        <location filename="../src/update/UpdateManager.cpp" line="732"/>
         <source>No downloaded update is available.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="699"/>
+        <location filename="../src/update/UpdateManager.cpp" line="742"/>
         <source>The downloaded update file is not accessible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="710"/>
+        <location filename="../src/update/UpdateManager.cpp" line="753"/>
         <source>Automatic installation is only available when running as an AppImage.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="721"/>
+        <location filename="../src/update/UpdateManager.cpp" line="764"/>
         <source>The installed AppImage is not accessible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="734"/>
+        <location filename="../src/update/UpdateManager.cpp" line="775"/>
         <source>The Linux update installer was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="747"/>
+        <location filename="../src/update/UpdateManager.cpp" line="788"/>
         <source>The installed application is not accessible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="760"/>
+        <location filename="../src/update/UpdateManager.cpp" line="799"/>
         <source>The Windows update installer was not found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="767"/>
+        <location filename="../src/update/UpdateManager.cpp" line="806"/>
         <source>Automatic installation is not supported on this platform.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="782"/>
+        <location filename="../src/update/UpdateManager.cpp" line="821"/>
         <source>Unable to start the update installer.</source>
         <translation type="unfinished"></translation>
     </message>
