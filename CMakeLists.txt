@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(HeatControl
     VERSION 0.2.0
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 set(CMAKE_CXX_STANDARD 17)
@@ -38,6 +38,64 @@ endif()
 set_target_properties(HeatControl PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
+
+if(WIN32)
+    add_library(miniz STATIC
+        third_party/miniz/miniz.c
+        third_party/miniz/miniz.h
+    )
+
+    target_include_directories(miniz
+        PUBLIC
+            ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniz
+    )
+
+    qt_add_executable(HeatControlUpdater
+        src/installer/WindowsInstaller/main.cpp
+        src/installer/WindowsInstaller/WindowsInstaller.h
+        src/installer/WindowsInstaller/WindowsInstaller.cpp
+        src/installer/WindowsInstaller/UpdateTransaction.h
+        src/installer/WindowsInstaller/UpdateTransaction.cpp
+    )
+
+    target_link_libraries(HeatControlUpdater
+        PRIVATE
+            Qt6::Core
+            miniz
+    )
+
+    set_target_properties(HeatControlUpdater PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+
+    get_target_property(QT_QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+    get_filename_component(QT_BIN_DIR "${QT_QMAKE_EXECUTABLE}" DIRECTORY)
+
+    find_program(WINDEPLOYQT_EXECUTABLE
+        windeployqt
+        HINTS "${QT_BIN_DIR}"
+        REQUIRED
+    )
+
+    install(TARGETS HeatControlUpdater
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+
+    install(CODE "
+        execute_process(
+            COMMAND \"${WINDEPLOYQT_EXECUTABLE}\"
+                --no-translations
+                --no-system-d3d-compiler
+                --no-opengl-sw
+                \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/HeatControlUpdater.exe\"
+            RESULT_VARIABLE DEPLOY_RESULT
+        )
+
+        if(NOT DEPLOY_RESULT EQUAL 0)
+            message(FATAL_ERROR \"windeployqt failed with code: \${DEPLOY_RESULT}\")
+        endif()
+    ")
+endif()
 
 qt_add_qml_module(HeatControl
     URI HeatControl
@@ -177,6 +235,46 @@ if(BUILD_TESTING)
         src/update/UpdateManager.h
     )
 
+    add_heatcontrol_test(TestsUpdateTransaction
+        tests/tst_updatetransaction.cpp
+        tests/tst_updatetransaction.h
+        src/installer/WindowsInstaller/UpdateTransaction.h
+        src/installer/WindowsInstaller/UpdateTransaction.cpp
+    )
+
+    if(WIN32)
+        add_heatcontrol_test(TestsWindowsInstaller
+            tests/tst_windowsinstaller.cpp
+            tests/tst_windowsinstaller.h
+            src/installer/WindowsInstaller/WindowsInstaller.h
+            src/installer/WindowsInstaller/WindowsInstaller.cpp
+            src/installer/WindowsInstaller/UpdateTransaction.h
+            src/installer/WindowsInstaller/UpdateTransaction.cpp
+        )
+
+        target_link_libraries(TestsWindowsInstaller
+            PRIVATE
+                miniz
+        )
+
+        add_heatcontrol_test(TestsWindowsInstallerIntegration
+            tests/tst_windowsinstallerintegration.cpp
+            tests/tst_windowsinstallerintegration.h
+            src/installer/WindowsInstaller/WindowsInstaller.h
+            src/installer/WindowsInstaller/WindowsInstaller.cpp
+            src/installer/WindowsInstaller/UpdateTransaction.h
+            src/installer/WindowsInstaller/UpdateTransaction.cpp
+        )
+
+        target_include_directories(TestsWindowsInstallerIntegration PRIVATE
+            src/installer/WindowsInstaller
+        )
+
+        target_link_libraries(TestsWindowsInstallerIntegration
+            PRIVATE
+                miniz
+        )
+    endif()
 	get_property(
 		TEST_TARGETS
 		GLOBAL
