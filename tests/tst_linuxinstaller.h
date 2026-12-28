@@ -19,4 +19,6 @@ private slots:
     void rollsBackWhenApplicationRestartFails();
     void rejectsInvalidDownloadedAppImage();
     void preservesExistingAppImageOnFailure();
+    void rejectsNonWritableInstallationDirectory();
+    void rejectsSymbolicLinkAsInstalledAppImage();
 };

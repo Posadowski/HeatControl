@@ -465,6 +465,112 @@ void LinuxInstallerTest::preservesExistingAppImageOnFailure()
     QCOMPARE(readFile(installedPath), QByteArray("old version"));
 }
 
+
+void LinuxInstallerTest::rejectsNonWritableInstallationDirectory()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString downloadedPath =
+        temporaryDirectory.filePath("downloaded.AppImage");
+
+    const QString installedDirectory =
+        temporaryDirectory.filePath("installation");
+
+    QVERIFY(QDir().mkpath(installedDirectory));
+
+    const QString installedPath =
+        QDir(installedDirectory).filePath("HeatControl.AppImage");
+
+    QVERIFY(createFile(downloadedPath, "new version"));
+    QVERIFY(createFile(installedPath, "old version", true));
+
+    const QFileDevice::Permissions originalPermissions =
+        QFileInfo(installedDirectory).permissions();
+
+    const QFileDevice::Permissions readOnlyPermissions =
+        QFileDevice::ReadOwner
+        | QFileDevice::ExeOwner;
+
+    QVERIFY(QFile::setPermissions(
+        installedDirectory,
+        readOnlyPermissions
+        ));
+
+    const QFileInfo readOnlyDirectory(installedDirectory);
+
+    if (readOnlyDirectory.isWritable()) {
+        QFile::setPermissions(
+            installedDirectory,
+            originalPermissions
+            );
+
+        QSKIP("Cannot test a non-writable directory with current permissions.");
+    }
+
+    TestLinuxInstaller installer;
+
+    const int result = runInstaller(
+        installer,
+        nonexistentProcessId(),
+        downloadedPath,
+        installedPath
+        );
+
+    QVERIFY(QFile::setPermissions(
+        installedDirectory,
+        originalPermissions
+        ));
+
+    QCOMPARE(result, 1);
+    QCOMPARE(readFile(installedPath), QByteArray("old version"));
+
+    QVERIFY(QFileInfo(installedPath).isExecutable());
+}
+
+void LinuxInstallerTest::rejectsSymbolicLinkAsInstalledAppImage()
+{
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+
+    const QString downloadedPath =
+        temporaryDirectory.filePath("downloaded.AppImage");
+
+    const QString targetPath =
+        temporaryDirectory.filePath("real.AppImage");
+
+    const QString linkPath =
+        temporaryDirectory.filePath("installed.AppImage");
+
+    QVERIFY(createFile(downloadedPath, "new version"));
+    QVERIFY(createFile(targetPath, "old version", true));
+
+    QVERIFY(QFile::link(targetPath, linkPath));
+
+    QVERIFY(QFileInfo(linkPath).isSymLink());
+
+    LinuxInstaller installer;
+
+    unsigned long processId = 0;
+    QString downloaded;
+    QString installed;
+
+    QVERIFY(!installer.validateArguments(
+        {
+            "HeatControlLinuxUpdater",
+            nonexistentProcessId(),
+            downloadedPath,
+            linkPath
+        },
+        processId,
+        downloaded,
+        installed
+        ));
+
+    QCOMPARE(readFile(targetPath), QByteArray("old version"));
+    QVERIFY(QFileInfo(targetPath).isExecutable());
+}
+
 int main(int argc, char *argv[])
 {
 #ifdef Q_OS_ANDROID
