@@ -24,4 +24,6 @@ private slots:
     void rejectsInvalidDownloadIndex();
     void selectsPlatformAsset();
     void returnsMinusOneWhenPlatformAssetIsMissing();
+    void installUpdateWithoutDownloadedAsset();
+    void installUpdateRejectsMissingDownloadedFile();
 };

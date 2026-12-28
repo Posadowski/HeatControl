@@ -343,6 +343,8 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 visible: updateManager.updateAvailable
+                         && updateManager.downloadedFilePath === ""
+
                 enabled: updateManager.platformAssetIndex >= 0
                          && !updateManager.downloading
 
@@ -353,6 +355,33 @@ Page {
                         updateManager.platformAssetIndex
                     )
                 }
+
+                background: Rectangle {
+                    color: root.theme.buttonBackground
+                    border.color: root.theme.buttonBorder
+                    radius: 8
+                }
+
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: root.theme.buttonText
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+
+            Button {
+                width: Math.min(parent.width * 0.85, 360)
+                height: 48
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: updateManager.downloadedFilePath !== ""
+                enabled: !updateManager.downloading
+
+                text: qsTr("Install update")
+
+                onClicked: updateManager.installUpdate()
 
                 background: Rectangle {
                     color: root.theme.buttonBackground

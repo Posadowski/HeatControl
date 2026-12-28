@@ -7,7 +7,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
-#include <QtTest>
+#include <QtTest/QTest>
+#include <QtTest/QSignalSpy>
 
 #include <miniz.h>
 

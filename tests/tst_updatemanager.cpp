@@ -2,7 +2,8 @@
 #include "tst_updatemanager.h"
 #include "src/update/UpdateManager.h"
 
-#include <QtTest>
+#include <QtTest/QTest>
+#include <QtTest/QSignalSpy>
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -837,6 +838,78 @@ void UpdateManagerTest::returnsMinusOneWhenPlatformAssetIsMissing()
     QTRY_VERIFY_WITH_TIMEOUT(!manager.checking(), 3000);
 
     QCOMPARE(manager.platformAssetIndex(), -1);
+}
+
+void UpdateManagerTest::installUpdateWithoutDownloadedAsset()
+{
+    UpdateManager manager(
+        QUrl(QStringLiteral("https://example.com/releases/latest")),
+        QStringLiteral("0.1.1")
+        );
+
+    manager.installUpdate();
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath().isEmpty());
+    QVERIFY(!manager.downloading());
+}
+
+void UpdateManagerTest::installUpdateRejectsMissingDownloadedFile()
+{
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl test update file");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    const QString fileName =
+        QStringLiteral("test-install-missing-file.zip");
+
+    removeDownloadedFile(fileName);
+
+    UpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.1.1")
+        );
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    const QString path = manager.downloadedFilePath();
+
+    QVERIFY(!path.isEmpty());
+    QVERIFY(QFile::exists(path));
+
+    QVERIFY(QFile::remove(path));
+    QVERIFY(!QFile::exists(path));
+
+    manager.installUpdate();
+
+    QVERIFY(!manager.errorMessage().isEmpty());
+    QVERIFY(manager.downloadedFilePath() == path);
+    QVERIFY(!manager.downloading());
 }
 
 int main(int argc, char *argv[])

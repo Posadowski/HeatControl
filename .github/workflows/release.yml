@@ -216,6 +216,7 @@ jobs:
           "${{ steps.linuxdeploy.outputs.linuxdeploy }}" \
             --appdir "$GITHUB_WORKSPACE/AppDir" \
             --executable "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControl" \
+            --executable "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControlLinuxUpdater" \
             --desktop-file "$GITHUB_WORKSPACE/package/linux/heatcontrol.desktop" \
             --icon-file "$GITHUB_WORKSPACE/heatcontrol.png" \
             --plugin qt \

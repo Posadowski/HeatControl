@@ -22,9 +22,11 @@ bool UpdateTransaction::isValidRelativePath(
     }
 
     // Reject absolute paths and Windows drive paths.
+    static const QRegularExpression drivePathPattern(R"(^[A-Za-z]:)");
+
     if (relativePath.startsWith('/')
         || relativePath.startsWith('\\')
-        || QRegularExpression(R"(^[A-Za-z]:)").match(relativePath).hasMatch()) {
+        || drivePathPattern.match(relativePath).hasMatch()) {
         return false;
     }
 

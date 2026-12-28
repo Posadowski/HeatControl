@@ -286,22 +286,27 @@
         <translation>Korzystasz z najnowszej wersji.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="349"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="351"/>
         <source>Download update</source>
         <translation>Pobierz aktualizację</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="379"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="382"/>
+        <source>Install update</source>
+        <translation>Aktualizuj</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="408"/>
         <source>No update package is available for this platform.</source>
         <translation>Dla tej platformy nie jest dostępny żaden pakiet aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="430"/>
         <source>Downloading: %1%</source>
         <translation>Pobieranie: %1%</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="414"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="443"/>
         <source>Update downloaded successfully.</source>
         <translation>Aktualizacja została pomyślnie pobrana.</translation>
     </message>
@@ -331,89 +336,134 @@
 <context>
     <name>UpdateManager</name>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="205"/>
+        <location filename="../src/update/UpdateManager.cpp" line="213"/>
         <source>Unable to process the update response.</source>
         <translation>Nie można przetworzyć odpowiedzi dotyczącej aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="228"/>
+        <location filename="../src/update/UpdateManager.cpp" line="236"/>
         <source>GitHub returned an invalid response.</source>
         <translation>GitHub zwrócił nieprawidłową odpowiedź.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="237"/>
+        <location filename="../src/update/UpdateManager.cpp" line="245"/>
         <source>The release contains an invalid assets list.</source>
         <translation>Wydanie zawiera nieprawidłową listę plików.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="297"/>
+        <location filename="../src/update/UpdateManager.cpp" line="305"/>
         <source>The release does not contain a version tag.</source>
         <translation>Wydanie nie zawiera znacznika wersji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="305"/>
+        <location filename="../src/update/UpdateManager.cpp" line="313"/>
         <source>The release version has an invalid format.</source>
         <translation>Wersja wydania ma nieprawidłowy format.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="374"/>
+        <location filename="../src/update/UpdateManager.cpp" line="382"/>
         <source>Invalid update file selection.</source>
         <translation>Wybrano nieprawidłowy plik aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="387"/>
+        <location filename="../src/update/UpdateManager.cpp" line="395"/>
         <source>The download URL is not secure.</source>
         <translation>Adres URL do pobrania nie jest bezpieczny.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="398"/>
+        <location filename="../src/update/UpdateManager.cpp" line="406"/>
         <source>The update file has an invalid name.</source>
         <translation>Plik aktualizacji ma nieprawidłową nazwę.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="408"/>
+        <location filename="../src/update/UpdateManager.cpp" line="416"/>
         <source>Unable to locate the application data directory.</source>
         <translation>Nie można odnaleźć katalogu danych aplikacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="416"/>
+        <location filename="../src/update/UpdateManager.cpp" line="424"/>
         <source>Unable to create the update directory.</source>
         <translation>Nie można utworzyć katalogu aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="429"/>
+        <location filename="../src/update/UpdateManager.cpp" line="437"/>
         <source>Unable to create the update file.</source>
         <translation>Nie można utworzyć pliku aktualizacji.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="498"/>
+        <location filename="../src/update/UpdateManager.cpp" line="506"/>
         <source>The downloaded file exceeds the expected size.</source>
         <translation>Pobrany plik przekracza oczekiwany rozmiar.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="503"/>
+        <location filename="../src/update/UpdateManager.cpp" line="511"/>
         <source>Unable to write the downloaded file.</source>
         <translation>Nie można zapisać pobranego pliku.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="557"/>
+        <location filename="../src/update/UpdateManager.cpp" line="565"/>
         <source>The downloaded file has an unexpected size.</source>
         <translation>Pobrany plik ma nieoczekiwany rozmiar.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="570"/>
+        <location filename="../src/update/UpdateManager.cpp" line="578"/>
         <source>The update uses an unsupported digest format.</source>
         <translation>Aktualizacja korzysta z nieobsługiwanego formatu skrótu.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="578"/>
+        <location filename="../src/update/UpdateManager.cpp" line="586"/>
         <source>The downloaded file failed SHA-256 verification.</source>
         <translation>Pobrany plik nie przeszedł weryfikacji SHA-256.</translation>
     </message>
     <message>
-        <location filename="../src/update/UpdateManager.cpp" line="584"/>
+        <location filename="../src/update/UpdateManager.cpp" line="592"/>
         <source>Unable to save the downloaded update.</source>
         <translation>Nie udało się zapisać pobranej aktualizacji.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="689"/>
+        <source>No downloaded update is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="699"/>
+        <source>The downloaded update file is not accessible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="710"/>
+        <source>Automatic installation is only available when running as an AppImage.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="721"/>
+        <source>The installed AppImage is not accessible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="734"/>
+        <source>The Linux update installer was not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="747"/>
+        <source>The installed application is not accessible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="760"/>
+        <source>The Windows update installer was not found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="767"/>
+        <source>Automatic installation is not supported on this platform.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/update/UpdateManager.cpp" line="782"/>
+        <source>Unable to start the update installer.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

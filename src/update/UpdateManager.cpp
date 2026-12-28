@@ -13,6 +13,11 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <QHostAddress>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QProcess>
+#include <QProcessEnvironment>
 
 #ifndef HEATCONTROL_VERSION
 #define HEATCONTROL_VERSION "0.0.0"
@@ -20,9 +25,12 @@
 
 namespace {
 
-const QUrl latestReleaseApiUrl(
-    "https://api.github.com/repos/Posadowski/HeatControl/releases/latest"
-    );
+const QUrl &latestReleaseApiUrl()
+{
+    static const QUrl url(QStringLiteral(
+        "https://api.github.com/repos/Posadowski/HeatControl/releases/latest"));
+    return url;
+}
 
 QVersionNumber parseVersion(const QString &version)
 {
@@ -47,7 +55,7 @@ QVersionNumber parseVersion(const QString &version)
 
 UpdateManager::UpdateManager(QObject *parent)
     : UpdateManager(
-          latestReleaseApiUrl,
+          latestReleaseApiUrl(),
           QStringLiteral(HEATCONTROL_VERSION),
           parent
           )
@@ -672,4 +680,108 @@ void UpdateManager::setDownloadedFilePath(const QString &path)
 
     m_downloadedFilePath = path;
     emit downloadedFilePathChanged();
+}
+
+
+void UpdateManager::installUpdate()
+{
+    if (m_downloading || m_downloadedFilePath.isEmpty()) {
+        setErrorMessage(tr("No downloaded update is available."));
+        return;
+    }
+
+    const QFileInfo downloadedInfo(m_downloadedFilePath);
+
+    if (!downloadedInfo.exists()
+        || !downloadedInfo.isFile()
+        || downloadedInfo.isSymLink()
+        || !downloadedInfo.isReadable()) {
+        setErrorMessage(tr("The downloaded update file is not accessible."));
+        return;
+    }
+
+#if defined(Q_OS_LINUX)
+
+    const QString installedApplicationPath =
+        qEnvironmentVariable("APPIMAGE");
+
+    if (installedApplicationPath.isEmpty()) {
+        setErrorMessage(
+            tr("Automatic installation is only available when running as an AppImage.")
+            );
+        return;
+    }
+
+    const QFileInfo installedInfo(installedApplicationPath);
+
+    if (!installedInfo.exists()
+        || !installedInfo.isFile()
+        || installedInfo.isSymLink()
+        || !installedInfo.isExecutable()) {
+        setErrorMessage(tr("The installed AppImage is not accessible."));
+        return;
+    }
+
+    const QString updaterPath =
+        QDir(QCoreApplication::applicationDirPath())
+            .filePath("HeatControlLinuxUpdater");
+
+    const QFileInfo updaterInfo(updaterPath);
+
+    if (!updaterInfo.exists()
+        || !updaterInfo.isFile()
+        || !updaterInfo.isExecutable()) {
+        setErrorMessage(tr("The Linux update installer was not found."));
+        return;
+    }
+
+#elif defined(Q_OS_WIN)
+
+    const QString installedApplicationPath =
+        QCoreApplication::applicationFilePath();
+
+    const QFileInfo installedInfo(installedApplicationPath);
+
+    if (!installedInfo.exists()
+        || !installedInfo.isFile()) {
+        setErrorMessage(tr("The installed application is not accessible."));
+        return;
+    }
+
+    const QString updaterPath =
+        QDir(QCoreApplication::applicationDirPath())
+            .filePath("HeatControlUpdater.exe");
+
+    const QFileInfo updaterInfo(updaterPath);
+
+    if (!updaterInfo.exists()
+        || !updaterInfo.isFile()
+        || !updaterInfo.isExecutable()) {
+        setErrorMessage(tr("The Windows update installer was not found."));
+        return;
+    }
+
+#else
+
+    setErrorMessage(
+        tr("Automatic installation is not supported on this platform.")
+        );
+    return;
+
+#endif
+
+    const QStringList arguments = {
+        QString::number(QCoreApplication::applicationPid()),
+        downloadedInfo.absoluteFilePath(),
+        installedApplicationPath
+    };
+
+    setErrorMessage({});
+
+    if (!QProcess::startDetached(updaterPath, arguments)) {
+        setErrorMessage(tr("Unable to start the update installer."));
+        return;
+    }
+
+    QCoreApplication::quit();
 }

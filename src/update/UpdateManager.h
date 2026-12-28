@@ -64,6 +64,7 @@ public:
 
     Q_INVOKABLE void checkForUpdates();
     Q_INVOKABLE void downloadAsset(int index);
+    Q_INVOKABLE void installUpdate();
 
 signals:
     void latestVersionChanged();

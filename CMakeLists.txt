@@ -97,6 +97,30 @@ if(WIN32)
     ")
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    qt_add_executable(HeatControlLinuxUpdater
+        src/installer/LinuxInstaller/main.cpp
+        src/installer/LinuxInstaller/LinuxInstaller.h
+        src/installer/LinuxInstaller/LinuxInstaller.cpp
+        src/installer/common/UpdateTransaction.h
+        src/installer/common/UpdateTransaction.cpp
+    )
+
+    target_link_libraries(HeatControlLinuxUpdater
+        PRIVATE
+            Qt6::Core
+    )
+
+    set_target_properties(HeatControlLinuxUpdater PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+
+    install(TARGETS HeatControlLinuxUpdater
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif()
+
+
 qt_add_qml_module(HeatControl
     URI HeatControl
     VERSION 1.0
