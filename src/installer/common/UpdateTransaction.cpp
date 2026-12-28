@@ -49,6 +49,7 @@ bool UpdateTransaction::isValidRelativePath(
     return true;
 }
 
+
 bool UpdateTransaction::containsSymbolicLink(
     const QString &rootDirectory,
     const QString &relativePath
@@ -58,32 +59,9 @@ bool UpdateTransaction::containsSymbolicLink(
         return true;
     }
 
-    // Resolve the root directory to an absolute, cleaned path.
     const QString absoluteRootPath = QDir::cleanPath(
         QFileInfo(rootDirectory).absoluteFilePath()
         );
-
-    // Check the root directory and all its parent directories.
-    QString currentPath = absoluteRootPath;
-
-    while (!currentPath.isEmpty()) {
-        const QFileInfo info(currentPath);
-
-        if (info.isSymLink()) {
-            qWarning() << "Symbolic link detected:" << currentPath;
-            return true;
-        }
-
-        const QString parentPath = QFileInfo(currentPath)
-                                       .dir()
-                                       .absolutePath();
-
-        if (parentPath == currentPath) {
-            break;
-        }
-
-        currentPath = parentPath;
-    }
 
     const QFileInfo rootInfo(absoluteRootPath);
 
@@ -92,15 +70,32 @@ bool UpdateTransaction::containsSymbolicLink(
         return false;
     }
 
+    // Reject a symbolic link used as the root directory itself.
+    if (rootInfo.isSymLink()) {
+        qWarning() << "Root directory is a symbolic link:"
+                   << absoluteRootPath;
+        return true;
+    }
+
     if (!rootInfo.isDir()) {
-        qWarning() << "Root path is not a directory:" << absoluteRootPath;
+        qWarning() << "Root path is not a directory:"
+                   << absoluteRootPath;
+        return true;
+    }
+
+    // Resolve symbolic links in parent directories without rejecting them.
+    const QString canonicalRootPath = rootInfo.canonicalFilePath();
+
+    if (canonicalRootPath.isEmpty()) {
+        qWarning() << "Cannot resolve root directory:"
+                   << absoluteRootPath;
         return true;
     }
 
     // Check every component of the relative path.
     const QStringList components = relativePath.split('/');
 
-    currentPath = absoluteRootPath;
+    QString currentPath = canonicalRootPath;
 
     for (int i = 0; i < components.size(); ++i) {
         currentPath = QDir(currentPath).filePath(components.at(i));
@@ -125,7 +120,8 @@ bool UpdateTransaction::containsSymbolicLink(
         }
 
         if (isLastComponent && !info.isFile() && !info.isDir()) {
-            qWarning() << "Unsupported filesystem entry:" << currentPath;
+            qWarning() << "Unsupported filesystem entry:"
+                       << currentPath;
             return true;
         }
     }
