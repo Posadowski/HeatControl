@@ -61,13 +61,18 @@ bool WindowsInstaller::validateArguments(
     return true;
 }
 
-bool WindowsInstaller::waitForProcess(unsigned long processId)
+void *WindowsInstaller::openProcess(unsigned long processId) const
 {
-    HANDLE process = OpenProcess(
+    return OpenProcess(
         SYNCHRONIZE,
         FALSE,
         static_cast<DWORD>(processId)
         );
+}
+
+bool WindowsInstaller::waitForProcess(unsigned long processId)
+{
+    HANDLE process = static_cast<HANDLE>(openProcess(processId));
 
     if (!process) {
         const DWORD error = GetLastError();

@@ -12,6 +12,8 @@
 #include <QtTest/QTest>
 #include <QtTest/QSignalSpy>
 
+#include <windows.h>
+
 #include <miniz.h>
 
 namespace
@@ -123,6 +125,18 @@ private:
         Q_UNUSED(arguments);
 
         return true;
+    }
+};
+
+class AccessDeniedWindowsInstaller : public WindowsInstaller
+{
+protected:
+    void *openProcess(unsigned long processId) const override
+    {
+        Q_UNUSED(processId);
+
+        SetLastError(ERROR_ACCESS_DENIED);
+        return nullptr;
     }
 };
 
@@ -554,9 +568,9 @@ void WindowsInstallerIntegrationTest::waitsForApplicationToExit()
 
 void WindowsInstallerIntegrationTest::rejectsProcessAccessFailure()
 {
-    WindowsInstaller installer;
+    AccessDeniedWindowsInstaller installer;
 
-    const bool result = installer.waitForProcess(4);
+    const bool result = installer.waitForProcess(12345);
 
     QVERIFY2(
         !result,

@@ -15,6 +15,8 @@ public:
     virtual ~WindowsInstaller() = default;
     int run(int argc, char *argv[]);
 
+protected:
+    virtual void *openProcess(unsigned long processId) const;
 private:
     bool waitForProcess(unsigned long processId);
 
