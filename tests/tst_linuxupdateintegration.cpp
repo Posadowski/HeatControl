@@ -1,6 +1,6 @@
 #include "tst_linuxupdateintegration.h"
 
-#include "LinuxInstaller.h"
+#include "../src/installer/LinuxInstaller/LinuxInstaller.h"
 
 #include <QCoreApplication>
 #include <QDir>
