@@ -18,6 +18,8 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QDesktopServices>
+#include <QUrl>
 
 #ifndef HEATCONTROL_VERSION
 #define HEATCONTROL_VERSION "0.0.0"
@@ -726,6 +728,7 @@ void UpdateManager::quitApplication()
     QCoreApplication::quit();
 }
 
+
 void UpdateManager::installUpdate()
 {
     if (m_downloading || m_downloadedFilePath.isEmpty()) {
@@ -743,7 +746,20 @@ void UpdateManager::installUpdate()
         return;
     }
 
-#if defined(Q_OS_LINUX)
+#if defined(Q_OS_ANDROID)
+
+    if (!QDesktopServices::openUrl(
+            QUrl::fromLocalFile(downloadedInfo.absoluteFilePath()))) {
+        setErrorMessage(
+            tr("Unable to open the Android package installer.")
+            );
+        return;
+    }
+
+    setErrorMessage({});
+    return;
+
+#elif defined(Q_OS_LINUX)
 
     const QString installedApplicationPath =
         this->installedApplicationPath();
@@ -809,6 +825,8 @@ void UpdateManager::installUpdate()
 
 #endif
 
+#if !defined(Q_OS_ANDROID)
+
     const QStringList arguments = {
         QString::number(QCoreApplication::applicationPid()),
         downloadedInfo.absoluteFilePath(),
@@ -823,4 +841,6 @@ void UpdateManager::installUpdate()
     }
 
     quitApplication();
+
+#endif
 }
