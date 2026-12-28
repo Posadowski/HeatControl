@@ -184,7 +184,19 @@ jobs:
         run: |
           cmake --install build-linux \
             --prefix "$GITHUB_WORKSPACE/AppDir/usr"
+      
+      - name: Verify installed files
+        run: |
+          test -x "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControl" || {
+            echo "HeatControl executable was not installed."
+            exit 1
+          }
 
+          test -x "$GITHUB_WORKSPACE/AppDir/usr/bin/HeatControlLinuxUpdater" || {
+            echo "HeatControlLinuxUpdater executable was not installed."
+            exit 1
+          }
+          
       - name: Install linuxdeploy
         id: linuxdeploy
         uses: miurahr/install-linuxdeploy-action@v1.8.0

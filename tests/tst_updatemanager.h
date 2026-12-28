@@ -28,4 +28,7 @@ private slots:
     void installUpdateRejectsMissingDownloadedFile();
     void installUpdateStartsInstallerAndQuits();
     void installUpdateHandlesInstallerStartFailure();
+    void updaterPathRequiresAppImageEnvironment();
+    void updaterPathUsesApplicationDirectory();
+    void installedApplicationPathUsesAppImageEnvironment();
 };

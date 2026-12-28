@@ -52,18 +52,6 @@ jobs:
       - name: Build project
         run: cmake --build build --config Release --parallel
       
-      - name: Debug Esp32ClientTests
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
-
-          & .\build\Release\Esp32ClientTests.exe -o -,txt
-
-          Write-Host "Exit code: $LASTEXITCODE"
-          exit $LASTEXITCODE
-          
       - name: Run tests
         run: ctest --test-dir build --build-config Release --output-on-failure
         

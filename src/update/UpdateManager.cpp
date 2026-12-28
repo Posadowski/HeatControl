@@ -682,25 +682,32 @@ void UpdateManager::setDownloadedFilePath(const QString &path)
     emit downloadedFilePathChanged();
 }
 
-QString UpdateManager::updaterPath() const
+QString UpdateManager::installedApplicationPath() const
 {
 #if defined(Q_OS_LINUX)
-    return QDir(QCoreApplication::applicationDirPath())
-        .filePath("HeatControlLinuxUpdater");
+    return qEnvironmentVariable("APPIMAGE");
+
 #elif defined(Q_OS_WIN)
-    return QDir(QCoreApplication::applicationDirPath())
-        .filePath("HeatControlUpdater.exe");
+    return QCoreApplication::applicationFilePath();
+
 #else
     return {};
 #endif
 }
 
-QString UpdateManager::installedApplicationPath() const
+QString UpdateManager::updaterPath() const
 {
 #if defined(Q_OS_LINUX)
-    return qEnvironmentVariable("APPIMAGE");
+    if (qEnvironmentVariableIsEmpty("APPIMAGE")) {
+        return {};
+    }
+
+    return QDir(QCoreApplication::applicationDirPath())
+        .filePath("HeatControlLinuxUpdater");
+
 #elif defined(Q_OS_WIN)
-    return QCoreApplication::applicationFilePath();
+    return QDir(QCoreApplication::applicationDirPath())
+        .filePath("HeatControlUpdater.exe");
 #else
     return {};
 #endif

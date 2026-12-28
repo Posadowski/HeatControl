@@ -25,6 +25,16 @@ class TestUpdateManager : public UpdateManager
 public:
     using UpdateManager::UpdateManager;
 
+    QString actualUpdaterPath() const
+    {
+        return UpdateManager::updaterPath();
+    }
+
+    QString actualInstalledApplicationPath() const
+    {
+        return UpdateManager::installedApplicationPath();
+    }
+
     QString testUpdaterPath;
     QString testInstalledApplicationPath;
 
@@ -1168,6 +1178,92 @@ void UpdateManagerTest::installUpdateHandlesInstallerStartFailure()
         );
 
     removeDownloadedFile(fileName);
+}
+
+void UpdateManagerTest::updaterPathRequiresAppImageEnvironment()
+{
+#ifdef Q_OS_LINUX
+    const bool hadAppImage = qEnvironmentVariableIsSet("APPIMAGE");
+    const QByteArray originalAppImage = qgetenv("APPIMAGE");
+
+    qunsetenv("APPIMAGE");
+
+    TestUpdateManager manager;
+
+    QCOMPARE(manager.actualUpdaterPath(), QString());
+
+    if (hadAppImage) {
+        qputenv("APPIMAGE", originalAppImage);
+    } else {
+        qunsetenv("APPIMAGE");
+    }
+#else
+    QSKIP("This test is only applicable on Linux.");
+#endif
+}
+
+void UpdateManagerTest::updaterPathUsesApplicationDirectory()
+{
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+#ifdef Q_OS_LINUX
+    const bool hadAppImage = qEnvironmentVariableIsSet("APPIMAGE");
+    const QByteArray originalAppImage = qgetenv("APPIMAGE");
+
+    qputenv("APPIMAGE", "/tmp/HeatControl.AppImage");
+#endif
+
+    TestUpdateManager manager;
+
+    QString expectedFileName;
+
+#ifdef Q_OS_WIN
+    expectedFileName = "HeatControlUpdater.exe";
+#else
+    expectedFileName = "HeatControlLinuxUpdater";
+#endif
+
+    const QString expectedPath = QDir(
+                                     QCoreApplication::applicationDirPath()
+                                     ).filePath(expectedFileName);
+
+    QCOMPARE(manager.actualUpdaterPath(), expectedPath);
+
+#ifdef Q_OS_LINUX
+    if (hadAppImage) {
+        qputenv("APPIMAGE", originalAppImage);
+    } else {
+        qunsetenv("APPIMAGE");
+    }
+#endif
+#else
+    QSKIP("No updater is implemented for this platform.");
+#endif
+}
+
+void UpdateManagerTest::installedApplicationPathUsesAppImageEnvironment()
+{
+#ifdef Q_OS_LINUX
+    const bool hadAppImage = qEnvironmentVariableIsSet("APPIMAGE");
+    const QByteArray originalAppImage = qgetenv("APPIMAGE");
+
+    const QString expectedPath = "/tmp/HeatControl.AppImage";
+    qputenv("APPIMAGE", expectedPath.toUtf8());
+
+    TestUpdateManager manager;
+
+    QCOMPARE(
+        manager.actualInstalledApplicationPath(),
+        expectedPath
+        );
+
+    if (hadAppImage) {
+        qputenv("APPIMAGE", originalAppImage);
+    } else {
+        qunsetenv("APPIMAGE");
+    }
+#else
+    QSKIP("This test is only applicable on Linux.");
+#endif
 }
 
 int main(int argc, char *argv[])
