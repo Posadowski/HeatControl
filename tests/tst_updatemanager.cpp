@@ -989,8 +989,8 @@ void UpdateManagerTest::installUpdateRejectsMissingDownloadedFile()
 
 void UpdateManagerTest::installUpdateStartsInstallerAndQuits()
 {
-#if defined(Q_OS_ANDROID)
-    QSKIP("External installer tests are not applicable on Android.");
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    QSKIP("External installer tests are not applicable on this platform.");
 #endif
     QTcpServer releaseServer;
     QTcpServer fileServer;
@@ -1096,8 +1096,8 @@ void UpdateManagerTest::installUpdateStartsInstallerAndQuits()
 
 void UpdateManagerTest::installUpdateHandlesInstallerStartFailure()
 {
-#if defined(Q_OS_ANDROID)
-    QSKIP("External installer tests are not applicable on Android.");
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    QSKIP("External installer tests are not applicable on this platform.");
 #endif
     QTcpServer releaseServer;
     QTcpServer fileServer;
