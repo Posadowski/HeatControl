@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(HeatControl
-    VERSION 0.2.0
+    VERSION 0.2.1
     LANGUAGES C CXX
 )
 
@@ -37,6 +37,17 @@ if(IOS)
 endif()
 
 if(ANDROID)
+    include(FetchContent)
+    FetchContent_Declare(
+        android_openssl
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        URL https://github.com/KDAB/android_openssl/archive/refs/heads/master.zip
+    )
+
+    FetchContent_MakeAvailable(android_openssl)
+
+    include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
+
     set_target_properties(HeatControl PROPERTIES
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
         QT_ANDROID_VERSION_CODE 200
@@ -45,6 +56,7 @@ if(ANDROID)
     qt_add_android_permission(HeatControl
         NAME android.permission.REQUEST_INSTALL_PACKAGES
     )
+    add_android_openssl_libraries(HeatControl)
 endif()
 
 set_target_properties(HeatControl PROPERTIES
