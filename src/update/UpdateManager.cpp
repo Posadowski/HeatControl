@@ -720,7 +720,13 @@ bool UpdateManager::startInstaller(
     const QStringList &arguments
     )
 {
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
     return QProcess::startDetached(program, arguments);
+#else
+    Q_UNUSED(program);
+    Q_UNUSED(arguments);
+    return false;
+#endif
 }
 
 void UpdateManager::quitApplication()
