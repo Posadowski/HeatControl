@@ -2,8 +2,9 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
+import HeatControl
 
-Window {
+ApplicationWindow {
     id: root
 
     Theme {
