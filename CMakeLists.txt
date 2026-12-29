@@ -47,10 +47,10 @@ if(ANDROID)
     FetchContent_MakeAvailable(android_openssl)
 
     include(${android_openssl_SOURCE_DIR}/android_openssl.cmake)
-
+    string(REPLACE "." "" ANDROID_VERSION_CODE "${PROJECT_VERSION}")
     set_target_properties(HeatControl PROPERTIES
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
-        QT_ANDROID_VERSION_CODE 200
+        QT_ANDROID_VERSION_CODE "${ANDROID_VERSION_CODE}"
     )
 
     qt_add_android_permission(HeatControl

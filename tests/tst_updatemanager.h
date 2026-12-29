@@ -31,4 +31,6 @@ private slots:
     void updaterPathRequiresAppImageEnvironment();
     void updaterPathUsesApplicationDirectory();
     void installedApplicationPathUsesAppImageEnvironment();
+    void installUpdateOpensAndroidPackageInstaller();
+    void installUpdateHandlesAndroidInstallerOpenFailure();
 };

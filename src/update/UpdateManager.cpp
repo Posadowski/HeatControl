@@ -14,8 +14,6 @@
 #include <QVariantMap>
 #include <QHostAddress>
 #include <QCoreApplication>
-#include <QDir>
-#include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QDesktopServices>
@@ -135,7 +133,7 @@ int UpdateManager::platformAssetIndex() const
 
 #if defined(Q_OS_ANDROID)
     expectedAssetName = QStringLiteral(
-        "HeatControl-Android-arm64-v8a.apk"
+        "HeatControl-Android.apk"
         );
 #elif defined(Q_OS_WIN)
     expectedAssetName = QStringLiteral(
@@ -734,6 +732,12 @@ void UpdateManager::quitApplication()
     QCoreApplication::quit();
 }
 
+#ifdef Q_OS_ANDROID
+bool UpdateManager::openAndroidPackageInstaller(const QUrl &url)
+{
+    return QDesktopServices::openUrl(url);
+}
+#endif
 
 void UpdateManager::installUpdate()
 {
@@ -754,7 +758,7 @@ void UpdateManager::installUpdate()
 
 #if defined(Q_OS_ANDROID)
 
-    if (!QDesktopServices::openUrl(
+    if (!openAndroidPackageInstaller(
             QUrl::fromLocalFile(downloadedInfo.absoluteFilePath()))) {
         setErrorMessage(
             tr("Unable to open the Android package installer.")

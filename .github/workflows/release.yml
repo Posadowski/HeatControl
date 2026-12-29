@@ -125,6 +125,13 @@ jobs:
           echo "QT_ANDROID_KEYSTORE_STORE_PASS=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "QT_ANDROID_KEYSTORE_KEY_PASS=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Verify Qt Android architectures
+        run: |
+          echo "Qt root: $QT_ROOT_DIR"
+          ls -la "$QT_ROOT_DIR"
+          test -d "$QT_ROOT_DIR/android_arm64_v8a"
+          test -d "$QT_ROOT_DIR/android_x86_64"
+
       - name: Configure CMake
         run: |
           "$QT_ROOT_DIR/bin/qt-cmake" \
@@ -145,7 +152,7 @@ jobs:
         run: |
           cmake --build build-android --target HeatControl_make_apk --parallel
 
-      - name: Rename Android APK
+      - name: Rename and verify Android APK
         run: |
           mkdir -p dist
           apk_file="build-android/android-build-HeatControl/HeatControl.apk"
@@ -153,13 +160,22 @@ jobs:
             echo "Android APK not found: $apk_file"
             exit 1
           fi
-          cp "$apk_file" dist/HeatControl-Android-arm64-v8a.apk
+          unzip -Z1 "$apk_file" > apk-contents.txt
+          if ! grep -q '^lib/arm64-v8a/' apk-contents.txt; then
+            echo "APK does not contain arm64-v8a libraries."
+            exit 1
+          fi
+          if ! grep -q '^lib/x86_64/' apk-contents.txt; then
+            echo "APK does not contain x86_64 libraries."
+            exit 1
+          fi
+          cp "$apk_file" dist/HeatControl-Android.apk
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v7
         with:
-          name: HeatControl-Android-arm64-v8a
-          path: dist/HeatControl-Android-arm64-v8a.apk
+          name: HeatControl-Android
+          path: dist/HeatControl-Android.apk
           if-no-files-found: error
   linux:
     name: Build Linux AppImage
@@ -277,7 +293,7 @@ jobs:
       - name: Download Android artifact
         uses: actions/download-artifact@v7
         with:
-          name: HeatControl-Android-arm64-v8a
+          name: HeatControl-Android
           path: dist
 
       - name: Download Linux artifact
@@ -290,10 +306,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            dist/HeatControl-Windows-x64.zip \
-            dist/HeatControl-Android-arm64-v8a.apk \
-            dist/HeatControl-Linux-x64.AppImage \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "HeatControl ${GITHUB_REF_NAME}" \
-            --generate-notes
+          if gh release view "${GITHUB_REF_NAME}" \
+              --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release already exists. Updating assets."
+            old_android_asset=$(gh release view "${GITHUB_REF_NAME}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --json assets \
+              --jq '.assets[].name' \
+              | grep -Fx 'HeatControl-Android-arm64-v8a.apk' || true)
+            if [ -n "$old_android_asset" ]; then
+              gh release delete-asset "${GITHUB_REF_NAME}" \
+                "$old_android_asset" \
+                --yes \
+                --repo "${GITHUB_REPOSITORY}"
+            fi
+            gh release upload "${GITHUB_REF_NAME}" \
+              dist/HeatControl-Windows-x64.zip \
+              dist/HeatControl-Android.apk \
+              dist/HeatControl-Linux-x64.AppImage \
+              --clobber \
+              --repo "${GITHUB_REPOSITORY}"
+          else
+            echo "Release does not exist. Creating it."
+            gh release create "${GITHUB_REF_NAME}" \
+              dist/HeatControl-Windows-x64.zip \
+              dist/HeatControl-Android.apk \
+              dist/HeatControl-Linux-x64.AppImage \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "HeatControl ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi

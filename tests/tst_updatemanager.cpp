@@ -44,6 +44,11 @@ public:
     bool installerStartResult = true;
     bool installerStarted = false;
     bool applicationQuit = false;
+#ifdef Q_OS_ANDROID
+    QUrl androidInstallerUrl;
+    bool androidInstallerOpenResult = true;
+    bool androidInstallerOpened = false;
+#endif
 
 protected:
     QString updaterPath() const override
@@ -72,6 +77,15 @@ protected:
     {
         applicationQuit = true;
     }
+#ifdef Q_OS_ANDROID
+    bool openAndroidPackageInstaller(const QUrl &url) override
+    {
+        androidInstallerOpened = true;
+        androidInstallerUrl = url;
+
+        return androidInstallerOpenResult;
+    }
+#endif
 };
 
 bool createExecutableFile(const QString &path)
@@ -819,7 +833,7 @@ void UpdateManagerTest::selectsPlatformAsset()
     QJsonArray assets;
 
     assets.append(createAsset(
-        QStringLiteral("HeatControl-Android-arm64-v8a.apk"),
+        QStringLiteral("HeatControl-Android.apk"),
         QStringLiteral("https://example.com/android.apk"),
         1024,
         QString()
@@ -862,7 +876,7 @@ void UpdateManagerTest::selectsPlatformAsset()
     QCOMPARE(index, 0);
     QCOMPARE(
         manager.assets().at(index).toMap().value("name").toString(),
-        QStringLiteral("HeatControl-Android-arm64-v8a.apk")
+        QStringLiteral("HeatControl-Android.apk")
         );
 #elif defined(Q_OS_WIN)
     QCOMPARE(index, 2);
@@ -1271,6 +1285,161 @@ void UpdateManagerTest::installedApplicationPathUsesAppImageEnvironment()
     QSKIP("This test is only applicable on Linux.");
 #endif
 }
+
+void UpdateManagerTest::installUpdateOpensAndroidPackageInstaller()
+{
+#ifndef Q_OS_ANDROID
+    QSKIP("This test is only applicable on Android.");
+#else
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl Android test APK");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    const QString fileName =
+        QStringLiteral("test-android-install-success.apk");
+
+    removeDownloadedFile(fileName);
+
+    TestUpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.2.0")
+        );
+
+    manager.androidInstallerOpenResult = true;
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    const QString downloadedPath = manager.downloadedFilePath();
+
+    QVERIFY(!downloadedPath.isEmpty());
+    QVERIFY(QFile::exists(downloadedPath));
+
+    manager.installUpdate();
+
+    QVERIFY(manager.androidInstallerOpened);
+
+    QCOMPARE(
+        manager.androidInstallerUrl,
+        QUrl::fromLocalFile(
+            QFileInfo(downloadedPath).absoluteFilePath()
+            )
+        );
+
+    QVERIFY(manager.errorMessage().isEmpty());
+
+    QVERIFY(!manager.installerStarted);
+    QVERIFY(!manager.applicationQuit);
+
+    QVERIFY(QFile::exists(downloadedPath));
+
+    removeDownloadedFile(fileName);
+#endif
+}
+
+void UpdateManagerTest::installUpdateHandlesAndroidInstallerOpenFailure()
+{
+#ifndef Q_OS_ANDROID
+    QSKIP("This test is only applicable on Android.");
+#else
+    QTcpServer releaseServer;
+    QTcpServer fileServer;
+
+    QVERIFY(releaseServer.listen(QHostAddress::LocalHost, 0));
+    QVERIFY(fileServer.listen(QHostAddress::LocalHost, 0));
+
+    const QByteArray contents =
+        QByteArrayLiteral("HeatControl Android test APK");
+
+    const QString digest = QStringLiteral("sha256:")
+                           + QString::fromLatin1(
+                               QCryptographicHash::hash(
+                                   contents,
+                                   QCryptographicHash::Sha256
+                                   ).toHex()
+                               );
+
+    const QString fileName =
+        QStringLiteral("test-android-install-failure.apk");
+
+    removeDownloadedFile(fileName);
+
+    TestUpdateManager manager(
+        serverUrl(releaseServer),
+        QStringLiteral("0.2.0")
+        );
+
+    manager.androidInstallerOpenResult = false;
+
+    QVERIFY(prepareDownload(
+        manager,
+        releaseServer,
+        fileServer,
+        fileName,
+        contents,
+        digest,
+        contents.size()
+        ));
+
+    QVERIFY(sendResponse(fileServer, 200, contents));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!manager.downloading(), 3000);
+
+    const QString downloadedPath = manager.downloadedFilePath();
+
+    QVERIFY(!downloadedPath.isEmpty());
+    QVERIFY(QFile::exists(downloadedPath));
+
+    manager.installUpdate();
+
+    QVERIFY(manager.androidInstallerOpened);
+
+    QCOMPARE(
+        manager.androidInstallerUrl,
+        QUrl::fromLocalFile(
+            QFileInfo(downloadedPath).absoluteFilePath()
+            )
+        );
+
+    QCOMPARE(
+        manager.errorMessage(),
+        QStringLiteral("Unable to open the Android package installer.")
+        );
+
+    QVERIFY(!manager.installerStarted);
+    QVERIFY(!manager.applicationQuit);
+
+    QCOMPARE(manager.downloadedFilePath(), downloadedPath);
+    QVERIFY(QFile::exists(downloadedPath));
+
+    removeDownloadedFile(fileName);
+#endif
+}
+
 
 int main(int argc, char *argv[])
 {

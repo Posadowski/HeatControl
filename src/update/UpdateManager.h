@@ -86,6 +86,9 @@ protected:
         const QStringList &arguments
         );
     virtual void quitApplication();
+#ifdef Q_OS_ANDROID
+    virtual bool openAndroidPackageInstaller(const QUrl &url);
+#endif
 
 private slots:
     void handleReply();
