@@ -831,7 +831,7 @@ void UpdateManager::installUpdate()
 
 #endif
 
-#if !defined(Q_OS_ANDROID)
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
 
     const QStringList arguments = {
         QString::number(QCoreApplication::applicationPid()),
