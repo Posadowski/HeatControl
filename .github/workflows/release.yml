@@ -127,10 +127,12 @@ jobs:
 
       - name: Verify Qt Android architectures
         run: |
-          echo "Qt root: $QT_ROOT_DIR"
-          ls -la "$QT_ROOT_DIR"
-          test -d "$QT_ROOT_DIR/android_arm64_v8a"
-          test -d "$QT_ROOT_DIR/android_x86_64"
+          QT_VERSION_ROOT="$(dirname "$QT_ROOT_DIR")"
+          echo "Qt version root: $QT_VERSION_ROOT"
+          ls -la "$QT_VERSION_ROOT"
+          test -d "$QT_VERSION_ROOT/android_arm64_v8a"
+          test -d "$QT_VERSION_ROOT/android_x86_64"
+          test -x "$QT_ROOT_DIR/bin/qt-cmake"
 
       - name: Configure CMake
         run: |
