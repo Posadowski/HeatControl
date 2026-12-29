@@ -720,7 +720,7 @@ bool UpdateManager::startInstaller(
     const QStringList &arguments
     )
 {
-#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
     return QProcess::startDetached(program, arguments);
 #else
     Q_UNUSED(program);
@@ -831,7 +831,7 @@ void UpdateManager::installUpdate()
 
 #endif
 
-#if defined(Q_OS_WIN) || defined(Q_OS_LINUX)
+#if defined(Q_OS_WIN) || (defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID))
 
     const QStringList arguments = {
         QString::number(QCoreApplication::applicationPid()),
