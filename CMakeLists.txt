@@ -201,7 +201,10 @@ endif()
 
 if(BUILD_TESTING)
 
-    find_package(Qt6 6.9 REQUIRED COMPONENTS Test)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS
+        Test
+        QuickTest
+    )
 
     function(add_heatcontrol_test target)
         qt_add_executable(${target}
@@ -289,6 +292,52 @@ if(BUILD_TESTING)
         src/installer/common/UpdateTransaction.h
         src/installer/common/UpdateTransaction.cpp
     )
+
+    add_heatcontrol_test(TestsDashboardPage
+        tests/quicktest_main.cpp
+        tests/QuickTestSetup.h
+        tests/QuickTestSetup.cpp
+        tests/FakeEsp32Client.h
+        tests/FakeEsp32Client.cpp
+        src/app/AppController.h
+        src/app/AppController.cpp
+        src/network/DeviceStatus.h
+        src/network/IDeviceClient.h
+    )
+
+    target_link_libraries(TestsDashboardPage
+        PRIVATE
+            Qt6::QuickTest
+            Qt6::Quick
+            Qt6::QuickControls2
+    )
+
+    if(ANDROID)
+        qt_add_resources(TestsDashboardPage dashboard_qml_tests
+            PREFIX "/tests/qml"
+            BASE "${CMAKE_CURRENT_SOURCE_DIR}/tests/qml"
+            FILES
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/qml/tst_dashboardpage.qml"
+        )
+
+        qt_add_resources(TestsDashboardPage dashboard_qml_files
+            PREFIX "/"
+            BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+            FILES
+                "${CMAKE_CURRENT_SOURCE_DIR}/qml/Theme.qml"
+                "${CMAKE_CURRENT_SOURCE_DIR}/qml/pages/DashboardPage.qml"
+        )
+
+        target_compile_definitions(TestsDashboardPage
+            PRIVATE
+                QUICK_TEST_SOURCE_DIR=":/tests/qml/tst_dashboardpage.qml"
+        )
+    else()
+        target_compile_definitions(TestsDashboardPage
+            PRIVATE
+                QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/qml"
+        )
+    endif()
 
     if(WIN32)
         add_heatcontrol_test(TestsWindowsInstaller

@@ -45,4 +45,16 @@ private slots:
     void detectsSensorValueChanges();
     void detectsSensorAgeChanges();
     void detectsSensorCountChanges();
+    void startsHeater();
+    void stopsHeater();
+    void setsTargetTemperature();
+    void doesNotSendCommandWhileAnotherIsPending();
+    void handlesCommandFailure();
+    void clearsCommandErrorWhenStartingNewCommand();
+    void requestsStatusAfterSuccessfulCommand();
+    void doesNotStartHeaterWithoutValidStatus();
+    void doesNotStartHeaterWhenSensorIsNotOk();
+    void doesNotStartHeaterWhenTemperatureIsInvalid();
+    void doesNotStartHeaterWhenStatusIsStale();
+    void allowsStoppingHeaterWhenSensorIsNotOk();
 };

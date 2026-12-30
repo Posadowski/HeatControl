@@ -18,8 +18,25 @@ public:
         );
 
     void requestStatus() override;
+    void startHeater() override;
+    void stopHeater() override;
+    void setTargetTemperature(double temperature) override;
+
     int timeout() const;
 private:
+    enum class CommandType {
+        Start,
+        Stop,
+        SetTarget
+    };
+
+    void sendCommand(
+        const QString &path,
+        const QByteArray &body,
+        CommandType type,
+        double targetTemperature = 0.0
+        );
+
     QNetworkAccessManager m_networkManager;
     QUrl m_baseUrl;
     DeviceStatus m_status;

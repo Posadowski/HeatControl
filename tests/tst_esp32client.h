@@ -30,4 +30,17 @@ private slots:
     void acceptsStatusWithoutSensors();
     void preservesLastValidStatusAfterInvalidResponse();
     void acceptsMaximumHeaterPower();
+
+    void startsHeaterSuccessfully();
+    void stopsHeaterSuccessfully();
+    void setsTargetTemperatureSuccessfully();
+
+    void rejectsUnexpectedStartResponse();
+    void rejectsUnexpectedStopResponse();
+    void rejectsUnexpectedTargetResponse();
+    void rejectsMalformedCommandResponse();
+
+    void rejectsTargetTemperatureBelowMinimum();
+    void rejectsTargetTemperatureAboveMaximum();
+    void rejectsNonFiniteTargetTemperature();
 };

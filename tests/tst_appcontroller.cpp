@@ -1,7 +1,8 @@
 #include "tst_appcontroller.h"
 #include <QCoreApplication>
-#include <QtTest>
+#include <QTest>
 #include <QSignalSpy>
+#include <limits>
 
 #include "FakeEsp32Client.h"
 #include "src/app/AppController.h"
@@ -818,7 +819,8 @@ void AppControllerTest::detectsSensorValueChanges()
 
     QCOMPARE(spy.count(), 2);
 
-    const QVariantMap result = controller.sensors()[0].toMap();
+    const auto sensors = controller.sensors();
+    const QVariantMap result = sensors[0].toMap();
     QCOMPARE(result.value("value").toDouble(), 26.5);
 }
 
@@ -847,7 +849,9 @@ void AppControllerTest::detectsSensorAgeChanges()
 
     QCOMPARE(spy.count(), 2);
 
-    const QVariantMap result = controller.sensors()[0].toMap();
+    const QVariantList sensors = controller.sensors();
+    const QVariantMap result = sensors[0].toMap();
+
     QCOMPARE(result.value("age_ms").toLongLong(), qint64(200));
 }
 
@@ -869,7 +873,8 @@ void AppControllerTest::detectsSensorCountChanges()
 
     client.simulateStatusReceived(status);
 
-    QCOMPARE(controller.sensors().size(), 1);
+    const QVariantList firstSensors = controller.sensors();
+    QCOMPARE(firstSensors.size(), 1);
     QCOMPARE(spy.count(), 1);
 
     SensorStatus sensor2;
@@ -881,8 +886,306 @@ void AppControllerTest::detectsSensorCountChanges()
 
     client.simulateStatusReceived(status);
 
-    QCOMPARE(controller.sensors().size(), 2);
+    const QVariantList secondSensors = controller.sensors();
+    QCOMPARE(secondSensors.size(), 2);
     QCOMPARE(spy.count(), 2);
+}
+
+void AppControllerTest::startsHeater()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.target_temperature = 80.0;
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    QSignalSpy pendingSpy(
+        &controller,
+        &AppController::commandPendingChanged
+        );
+
+    QVERIFY(pendingSpy.isValid());
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.startHeaterCount(), 1);
+    QVERIFY(controller.commandPending());
+    QCOMPARE(pendingSpy.count(), 1);
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
+    QVERIFY(controller.commandError().isEmpty());
+    QCOMPARE(pendingSpy.count(), 2);
+}
+
+void AppControllerTest::stopsHeater()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy pendingSpy(
+        &controller,
+        &AppController::commandPendingChanged
+        );
+
+    QVERIFY(pendingSpy.isValid());
+
+    controller.stopHeater();
+
+    QCOMPARE(fakeClient.stopHeaterCount(), 1);
+    QVERIFY(controller.commandPending());
+    QCOMPARE(pendingSpy.count(), 1);
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
+    QVERIFY(controller.commandError().isEmpty());
+    QCOMPARE(pendingSpy.count(), 2);
+}
+
+void AppControllerTest::setsTargetTemperature()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy pendingSpy(
+        &controller,
+        &AppController::commandPendingChanged
+        );
+
+    QVERIFY(pendingSpy.isValid());
+
+    controller.setTargetTemperature(85.0);
+
+    QCOMPARE(fakeClient.setTargetTemperatureCount(), 1);
+    QCOMPARE(fakeClient.lastTargetTemperature(), 85.0);
+    QVERIFY(controller.commandPending());
+    QCOMPARE(pendingSpy.count(), 1);
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
+    QVERIFY(controller.commandError().isEmpty());
+    QCOMPARE(pendingSpy.count(), 2);
+}
+
+void AppControllerTest::doesNotSendCommandWhileAnotherIsPending()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.target_temperature = 80.0;
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    controller.startHeater();
+    controller.stopHeater();
+    controller.setTargetTemperature(90.0);
+
+    QCOMPARE(fakeClient.startHeaterCount(), 1);
+    QCOMPARE(fakeClient.stopHeaterCount(), 0);
+    QCOMPARE(fakeClient.setTargetTemperatureCount(), 0);
+
+    QVERIFY(controller.commandPending());
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
+}
+
+void AppControllerTest::handlesCommandFailure()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.target_temperature = 80.0;
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    QSignalSpy pendingSpy(
+        &controller,
+        &AppController::commandPendingChanged
+        );
+
+    QSignalSpy errorSpy(
+        &controller,
+        &AppController::commandErrorChanged
+        );
+
+    QVERIFY(pendingSpy.isValid());
+    QVERIFY(errorSpy.isValid());
+
+    controller.startHeater();
+
+    QVERIFY(controller.commandPending());
+
+    fakeClient.simulateCommandFinished(
+        false,
+        QStringLiteral("Device rejected command")
+        );
+
+    QVERIFY(!controller.commandPending());
+
+    QCOMPARE(
+        controller.commandError(),
+        QStringLiteral("Device rejected command")
+        );
+
+    QCOMPARE(pendingSpy.count(), 2);
+    QCOMPARE(errorSpy.count(), 1);
+}
+
+void AppControllerTest::clearsCommandErrorWhenStartingNewCommand()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QSignalSpy errorSpy(
+        &controller,
+        &AppController::commandErrorChanged
+        );
+
+    QVERIFY(errorSpy.isValid());
+
+    controller.startHeater();
+
+    fakeClient.simulateCommandFinished(
+        false,
+        QStringLiteral("Device rejected command")
+        );
+
+    QCOMPARE(
+        controller.commandError(),
+        QStringLiteral("Device rejected command")
+        );
+
+    controller.stopHeater();
+
+    QVERIFY(controller.commandError().isEmpty());
+    QVERIFY(controller.commandPending());
+
+    QCOMPARE(fakeClient.stopHeaterCount(), 1);
+    QCOMPARE(errorSpy.count(), 2);
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
+    QVERIFY(controller.commandError().isEmpty());
+}
+
+void AppControllerTest::requestsStatusAfterSuccessfulCommand()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    QCOMPARE(fakeClient.requestCount(), 0);
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.requestCount(), 0);
+
+    fakeClient.simulateCommandFinished(true);
+
+    QCOMPARE(fakeClient.requestCount(), 1);
+}
+
+void AppControllerTest::doesNotStartHeaterWithoutValidStatus()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.startHeaterCount(), 0);
+    QVERIFY(!controller.commandPending());
+}
+
+void AppControllerTest::doesNotStartHeaterWhenSensorIsNotOk()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.sensor_ok = false;
+
+    fakeClient.simulateStatusReceived(status);
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.startHeaterCount(), 0);
+    QVERIFY(!controller.commandPending());
+}
+
+void AppControllerTest::doesNotStartHeaterWhenTemperatureIsInvalid()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = std::numeric_limits<double>::quiet_NaN();
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.startHeaterCount(), 0);
+    QVERIFY(!controller.commandPending());
+}
+
+void AppControllerTest::doesNotStartHeaterWhenStatusIsStale()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    controller.setStatusTimeout(50);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.sensor_ok = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    QTRY_VERIFY(controller.isStatusStale());
+
+    controller.startHeater();
+
+    QCOMPARE(fakeClient.startHeaterCount(), 0);
+    QVERIFY(!controller.commandPending());
+}
+
+void AppControllerTest::allowsStoppingHeaterWhenSensorIsNotOk()
+{
+    FakeEsp32Client fakeClient;
+    AppController controller(&fakeClient);
+
+    DeviceStatus status;
+    status.temperature = 25.0;
+    status.sensor_ok = false;
+    status.heater_enabled = true;
+
+    fakeClient.simulateStatusReceived(status);
+
+    controller.stopHeater();
+
+    QCOMPARE(fakeClient.stopHeaterCount(), 1);
+    QVERIFY(controller.commandPending());
+
+    fakeClient.simulateCommandFinished(true);
+
+    QVERIFY(!controller.commandPending());
 }
 
 int main(int argc, char *argv[])

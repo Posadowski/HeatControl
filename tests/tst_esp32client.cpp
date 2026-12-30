@@ -1,10 +1,100 @@
 #include "tst_esp32client.h"
-#include <QtTest>
+#include <QtTest\QtTest>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
 
 #include "src/network/Esp32Client.h"
+
+namespace {
+
+QTcpSocket *acceptCommandRequest(
+    QTcpServer &server,
+    QByteArray &request
+    )
+{
+    QEventLoop loop;
+    QTimer timer;
+
+    timer.setSingleShot(true);
+
+    QObject::connect(
+        &server,
+        &QTcpServer::newConnection,
+        &loop,
+        &QEventLoop::quit
+        );
+
+    QObject::connect(
+        &timer,
+        &QTimer::timeout,
+        &loop,
+        &QEventLoop::quit
+        );
+
+    if (!server.hasPendingConnections()) {
+        timer.start(3000);
+        loop.exec();
+    }
+
+    if (!server.hasPendingConnections()) {
+        return nullptr;
+    }
+
+    QTcpSocket *socket = server.nextPendingConnection();
+
+    if (socket == nullptr) {
+        return nullptr;
+    }
+
+    QObject::connect(
+        socket,
+        &QTcpSocket::readyRead,
+        &loop,
+        &QEventLoop::quit
+        );
+
+    QObject::connect(
+        &timer,
+        &QTimer::timeout,
+        &loop,
+        &QEventLoop::quit
+        );
+
+    if (socket->bytesAvailable() == 0) {
+        timer.start(3000);
+        loop.exec();
+    }
+
+    if (socket->bytesAvailable() == 0) {
+        socket->deleteLater();
+        return nullptr;
+    }
+
+    request = socket->readAll();
+
+    return socket;
+}
+
+void sendCommandResponse(
+    QTcpSocket *socket,
+    const QByteArray &body,
+    const QByteArray &status = "200 OK"
+    )
+{
+    const QByteArray response =
+        "HTTP/1.1 " + status + "\r\n"
+                               "Content-Type: application/json\r\n"
+                               "Content-Length: " + QByteArray::number(body.size()) + "\r\n"
+                                            "Connection: close\r\n"
+                                            "\r\n" +
+        body;
+
+    socket->write(response);
+    socket->flush();
+}
+
+} // namespace
 
 void Esp32ClientTest::initTestCase()
 {
@@ -1276,6 +1366,313 @@ void Esp32ClientTest::acceptsMaximumHeaterPower()
         qvariant_cast<DeviceStatus>(statusSpy.constFirst().constFirst());
 
     QCOMPARE(status.heater_power, 100.0);
+}
+
+void Esp32ClientTest::startsHeaterSuccessfully()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    QVERIFY(commandSpy.isValid());
+    QVERIFY(errorSpy.isValid());
+
+    client.startHeater();
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/start HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"running":true})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    const QList<QVariant> arguments = commandSpy.takeFirst();
+
+    QCOMPARE(arguments.size(), 2);
+    QCOMPARE(arguments.at(0).toBool(), true);
+    QVERIFY(arguments.at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::stopsHeaterSuccessfully()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    QVERIFY(commandSpy.isValid());
+    QVERIFY(errorSpy.isValid());
+
+    client.stopHeater();
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/stop HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"running":false})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    const QList<QVariant> arguments = commandSpy.takeFirst();
+
+    QCOMPARE(arguments.size(), 2);
+    QCOMPARE(arguments.at(0).toBool(), true);
+    QVERIFY(arguments.at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::setsTargetTemperatureSuccessfully()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    QVERIFY(commandSpy.isValid());
+    QVERIFY(errorSpy.isValid());
+
+    client.setTargetTemperature(80.0);
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/target HTTP/1.1"));
+    QVERIFY(request.contains("Content-Type: application/x-www-form-urlencoded"));
+    QVERIFY(request.contains("value=80"));
+
+    sendCommandResponse(socket, R"({"target":80.0})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    const QList<QVariant> arguments = commandSpy.takeFirst();
+
+    QCOMPARE(arguments.size(), 2);
+    QCOMPARE(arguments.at(0).toBool(), true);
+    QVERIFY(arguments.at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::rejectsUnexpectedStartResponse()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    client.startHeater();
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/start HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"running":false})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::rejectsUnexpectedStopResponse()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    client.stopHeater();
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/stop HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"running":true})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::rejectsUnexpectedTargetResponse()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    client.setTargetTemperature(80.0);
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/target HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"target":79.0})");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::rejectsMalformedCommandResponse()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+    QSignalSpy errorSpy(&client, &IDeviceClient::communicationError);
+
+    client.startHeater();
+
+    QByteArray request;
+    QTcpSocket *socket = acceptCommandRequest(server, request);
+    QVERIFY(socket);
+
+    QVERIFY(request.startsWith("POST /api/heater/start HTTP/1.1"));
+
+    sendCommandResponse(socket, R"({"running":)");
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+    QCOMPARE(errorSpy.count(), 0);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    socket->disconnectFromHost();
+    socket->deleteLater();
+}
+
+void Esp32ClientTest::rejectsTargetTemperatureBelowMinimum()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+
+    client.setTargetTemperature(-20.01);
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    QVERIFY(!server.waitForNewConnection(100));
+}
+
+void Esp32ClientTest::rejectsTargetTemperatureAboveMaximum()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+
+    client.setTargetTemperature(105.01);
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    QVERIFY(!server.waitForNewConnection(100));
+}
+
+void Esp32ClientTest::rejectsNonFiniteTargetTemperature()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    Esp32Client client(
+        QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))
+        );
+
+    QSignalSpy commandSpy(&client, &IDeviceClient::commandFinished);
+
+    client.setTargetTemperature(qQNaN());
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QVERIFY(!commandSpy.at(0).at(1).toString().isEmpty());
+
+    QVERIFY(!server.waitForNewConnection(100));
 }
 
 int main(int argc, char *argv[])

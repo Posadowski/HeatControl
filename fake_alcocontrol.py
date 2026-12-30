@@ -11,6 +11,9 @@ from urllib.parse import urlparse, parse_qs
 HOST = "127.0.0.1"
 PORT = 8080
 
+MIN_TARGET_TEMPERATURE = -20.0
+MAX_TARGET_TEMPERATURE = 105.0
+
 START_TIME = time.monotonic()
 
 state = {
@@ -87,7 +90,7 @@ input {
 
 <div class="panel">
 <h2>Target temperature</h2>
-<input id="target" type="number" value="65" min="0" max="120" step="0.5">
+<input id="target" type="number" value="65" min="-20" max="105" step="0.5">
 <button onclick="setTarget()">Apply</button>
 </div>
 
@@ -115,8 +118,8 @@ async function control(data) {
 async function setTarget() {
     const value = Number(document.getElementById('target').value);
 
-    if (!Number.isFinite(value) || value < 0 || value > 120) {
-        alert('Target must be between 0 and 120.');
+    if (!Number.isFinite(value) || value < -20 || value > 105) {
+        alert('Target must be between -20 and 105.');
         return;
     }
 
@@ -142,6 +145,14 @@ setInterval(refresh, 3000);
 """
 
 
+def heater_can_run(scenario):
+    return scenario not in {
+        "invalid",
+        "stale",
+        "overtemp"
+    }
+
+
 def create_status():
     with state_lock:
         scenario = state["scenario"]
@@ -155,7 +166,6 @@ def create_status():
         2
     )
 
-    heater_power = 35.0 if heater_enabled else 0.0
     heater_fault = "none"
     sensor_ok = True
     primary_value = temperature
@@ -175,30 +185,22 @@ def create_status():
     ]
 
     if scenario == "invalid":
-        primary_value = None
         sensor_ok = False
         heater_fault = "invalid_reading"
         heater_enabled = False
-        heater_power = 0.0
-
         sensors[0]["value"] = None
 
     elif scenario == "stale":
         sensor_ok = False
         heater_fault = "sensor_timeout"
         heater_enabled = False
-        heater_power = 0.0
-
         sensors[0]["age_ms"] = 6001
         sensors[1]["age_ms"] = 6200
 
     elif scenario == "overtemp":
         temperature = 106.0
-        primary_value = 106.0
         heater_enabled = False
-        heater_power = 0.0
         heater_fault = "overtemperature"
-
         sensors[0]["value"] = 106.0
 
     elif scenario == "one_sensor":
@@ -211,15 +213,11 @@ def create_status():
             "age_ms": 500
         })
 
-    if scenario == "invalid":
-        # Preserve the last valid top-level temperature.
-        top_temperature = temperature
-    else:
-        top_temperature = temperature
+    heater_power = 35.0 if heater_enabled else 0.0
 
     return {
         "api_version": 1,
-        "temperature": top_temperature,
+        "temperature": temperature,
         "target_temperature": target,
         "heater_enabled": heater_enabled,
         "sensor_ok": sensor_ok,
@@ -241,6 +239,14 @@ class FakeAlcoControlHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
         self.wfile.write(response)
+
+    def read_body(self):
+        length = int(self.headers.get("Content-Length", 0))
+
+        if length < 0:
+            raise ValueError("Invalid content length")
+
+        return self.rfile.read(length)
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -290,7 +296,13 @@ class FakeAlcoControlHandler(BaseHTTPRequestHandler):
             with state_lock:
                 state["scenario"] = name
 
-            self.send_json({"success": True, "scenario": name})
+                if not heater_can_run(name):
+                    state["heater_enabled"] = False
+
+            self.send_json({
+                "success": True,
+                "scenario": name
+            })
             return
 
         if parsed.path == "/__fake/state":
@@ -303,38 +315,111 @@ class FakeAlcoControlHandler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if self.path != "/__fake/control":
-            self.send_error(404)
+        parsed = urlparse(self.path)
+
+        if parsed.path == "/api/heater/start":
+            with state_lock:
+                if heater_can_run(state["scenario"]):
+                    state["heater_enabled"] = True
+
+                running = state["heater_enabled"]
+
+            self.send_json({"running": running})
             return
 
-        try:
-            length = int(self.headers.get("Content-Length", 0))
-            data = json.loads(self.rfile.read(length))
-
+        if parsed.path == "/api/heater/stop":
             with state_lock:
-                if "heater_enabled" in data:
-                    if not isinstance(data["heater_enabled"], bool):
-                        raise ValueError("heater_enabled must be boolean")
+                state["heater_enabled"] = False
 
-                    state["heater_enabled"] = data["heater_enabled"]
+            self.send_json({"running": False})
+            return
 
-                if "target_temperature" in data:
-                    target = data["target_temperature"]
+        if parsed.path == "/api/heater/target":
+            try:
+                body = self.read_body().decode("utf-8")
+                params = parse_qs(body)
 
-                    if (
-                        isinstance(target, bool)
-                        or not isinstance(target, (int, float))
-                        or not math.isfinite(target)
-                        or not 0 <= target <= 120
-                    ):
-                        raise ValueError("Invalid target temperature")
+                values = params.get("value", [])
 
-                    state["target_temperature"] = float(target)
+                if len(values) != 1:
+                    raise ValueError("Missing or duplicate value")
 
-            self.send_json({"success": True})
+                target = float(values[0])
 
-        except (ValueError, TypeError, json.JSONDecodeError):
-            self.send_json({"error": "Invalid control data"}, 400)
+                if (
+                    not math.isfinite(target)
+                    or target < MIN_TARGET_TEMPERATURE
+                    or target > MAX_TARGET_TEMPERATURE
+                ):
+                    self.send_json(
+                        {"error": "Target temperature out of range"},
+                        400
+                    )
+                    return
+
+                with state_lock:
+                    state["target_temperature"] = target
+
+                self.send_json({"target": target})
+
+            except (ValueError, UnicodeDecodeError):
+                self.send_json(
+                    {"error": "Invalid target temperature"},
+                    400
+                )
+
+            return
+
+        if parsed.path == "/__fake/control":
+            try:
+                data = json.loads(self.read_body())
+
+                if not isinstance(data, dict):
+                    raise ValueError("Control data must be an object")
+
+                with state_lock:
+                    if "heater_enabled" in data:
+                        enabled = data["heater_enabled"]
+
+                        if not isinstance(enabled, bool):
+                            raise ValueError(
+                                "heater_enabled must be boolean"
+                            )
+
+                        if enabled and not heater_can_run(state["scenario"]):
+                            raise ValueError(
+                                "Cannot start heater in current scenario"
+                            )
+
+                        state["heater_enabled"] = enabled
+
+                    if "target_temperature" in data:
+                        target = data["target_temperature"]
+
+                        if (
+                            isinstance(target, bool)
+                            or not isinstance(target, (int, float))
+                            or not math.isfinite(target)
+                            or target < MIN_TARGET_TEMPERATURE
+                            or target > MAX_TARGET_TEMPERATURE
+                        ):
+                            raise ValueError(
+                                "Invalid target temperature"
+                            )
+
+                        state["target_temperature"] = float(target)
+
+                self.send_json({"success": True})
+
+            except (ValueError, TypeError, json.JSONDecodeError):
+                self.send_json(
+                    {"error": "Invalid control data"},
+                    400
+                )
+
+            return
+
+        self.send_error(404)
 
     def log_message(self, format, *args):
         print("[Fake AlcoControl]", format % args)
@@ -354,5 +439,5 @@ if __name__ == "__main__":
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping Fake AlcoControl...")
+        print("\\nStopping Fake AlcoControl...")
         server.server_close()

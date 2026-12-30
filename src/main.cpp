@@ -5,6 +5,7 @@
 #include <QQmlContext>
 #include <QObject>
 #include <QQuickStyle>
+#include <QUrl>
 #include <cstdlib>
 
 #include "src/app/AppController.h"
@@ -23,7 +24,13 @@ int main(int argc, char *argv[])
     TranslationManager translationManager;
     UpdateManager updateManager;
     translationManager.setLanguage(appSettings.language());
-    Esp32Client esp32Client;
+    #ifdef Q_OS_ANDROID
+        const QUrl deviceUrl("http://10.0.2.2:8080");
+    #else
+        const QUrl deviceUrl("http://127.0.0.1:8080");
+    #endif
+
+    Esp32Client esp32Client(deviceUrl);
     AppController appController(&esp32Client);
     QQmlApplicationEngine engine;
     QObject::connect(

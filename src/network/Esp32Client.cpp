@@ -1,7 +1,7 @@
-
 #include "Esp32Client.h"
 
 #include <cmath>
+#include <memory>
 
 #include <QNetworkRequest>
 #include <QNetworkReply>
@@ -9,10 +9,14 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QCoreApplication>
+#include <QUrlQuery>
 
 namespace {
 constexpr int defaultRequestTimeout = 5000;
 constexpr int supportedApiVersion = 1;
+constexpr double minimumTargetTemperature = -20.0;
+constexpr double maximumTargetTemperature = 105.0;
+constexpr double targetTemperatureTolerance = 0.01;
 
 bool readNullableDouble(
     const QJsonValue &value,
@@ -355,4 +359,171 @@ void Esp32Client::requestStatus()
         );
 
     m_requestTimer.start(m_timeout);
+}
+
+void Esp32Client::startHeater()
+{
+    sendCommand(
+        QStringLiteral("/api/heater/start"),
+        QByteArray(),
+        CommandType::Start
+        );
+}
+
+void Esp32Client::stopHeater()
+{
+    sendCommand(
+        QStringLiteral("/api/heater/stop"),
+        QByteArray(),
+        CommandType::Stop
+        );
+}
+
+void Esp32Client::setTargetTemperature(double temperature)
+{
+    if (!std::isfinite(temperature) ||
+        temperature < minimumTargetTemperature ||
+        temperature > maximumTargetTemperature) {
+        emit commandFinished(
+            false,
+            QStringLiteral("Target temperature is outside the supported range")
+            );
+        return;
+    }
+
+    QUrlQuery query;
+    query.addQueryItem(
+        QStringLiteral("value"),
+        QString::number(temperature, 'g', 15)
+        );
+
+    sendCommand(
+        QStringLiteral("/api/heater/target"),
+        query.toString(QUrl::FullyEncoded).toUtf8(),
+        CommandType::SetTarget,
+        temperature
+        );
+}
+
+void Esp32Client::sendCommand(
+    const QString &path,
+    const QByteArray &body,
+    CommandType type,
+    double targetTemperature
+    )
+{
+    QUrl endpointUrl = m_baseUrl;
+    endpointUrl.setPath(path);
+
+    QNetworkRequest request(endpointUrl);
+
+    if (type == CommandType::SetTarget) {
+        request.setHeader(
+            QNetworkRequest::ContentTypeHeader,
+            QStringLiteral("application/x-www-form-urlencoded")
+            );
+    }
+
+    QNetworkReply *reply = m_networkManager.post(request, body);
+
+    auto *timer = new QTimer(reply);
+    timer->setSingleShot(true);
+
+    auto timedOut = std::make_shared<bool>(false);
+
+    QObject::connect(
+        timer,
+        &QTimer::timeout,
+        reply,
+        [reply, timedOut]() {
+            *timedOut = true;
+            reply->abort();
+        }
+        );
+
+    QObject::connect(
+        reply,
+        &QNetworkReply::finished,
+        this,
+        [this, reply, timer, timedOut, type, targetTemperature]() {
+            timer->stop();
+
+            if (*timedOut) {
+                emit commandFinished(
+                    false,
+                    QCoreApplication::translate(
+                        "Esp32Client",
+                        "Request timed out"
+                        )
+                    );
+                reply->deleteLater();
+                return;
+            }
+
+            if (reply->error()) {
+                emit commandFinished(false, reply->errorString());
+                reply->deleteLater();
+                return;
+            }
+
+            const QByteArray responseData = reply->readAll();
+
+            QJsonParseError parseError;
+            const QJsonDocument doc =
+                QJsonDocument::fromJson(responseData, &parseError);
+
+            if (parseError.error != QJsonParseError::NoError ||
+                !doc.isObject()) {
+                emit commandFinished(
+                    false,
+                    QStringLiteral("Invalid JSON response")
+                    );
+                reply->deleteLater();
+                return;
+            }
+
+            const QJsonObject object = doc.object();
+            bool validResponse = false;
+
+            if (type == CommandType::Start ||
+                type == CommandType::Stop) {
+                const QJsonValue runningValue =
+                    object.value(QStringLiteral("running"));
+
+                const bool expectedRunning =
+                    type == CommandType::Start;
+
+                validResponse =
+                    runningValue.isBool() &&
+                    runningValue.toBool() == expectedRunning;
+            }
+            else {
+                const QJsonValue targetValue =
+                    object.value(QStringLiteral("target"));
+
+                if (targetValue.isDouble()) {
+                    const double returnedTarget = targetValue.toDouble();
+
+                    validResponse =
+                        std::isfinite(returnedTarget) &&
+                        std::abs(returnedTarget - targetTemperature) <=
+                            targetTemperatureTolerance;
+                }
+            }
+
+            if (validResponse) {
+                emit commandFinished(true, QString());
+            }
+            else {
+                emit commandFinished(
+                    false,
+                    QStringLiteral("Unexpected command response")
+                    );
+            }
+
+            reply->deleteLater();
+        }
+        );
+
+    timer->start(m_timeout);
 }

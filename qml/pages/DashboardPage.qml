@@ -8,12 +8,44 @@ Page {
 
     signal openSettings()
 
+    property string targetTemperatureText:
+        Number(appController.targetTemperature).toFixed(2)
+
+    readonly property string connectionStatus:
+        !appController.statusAvailable ? qsTr("Waiting for data...")
+        : appController.statusStale ? qsTr("No recent updates")
+        : qsTr("Connected")
+
+    readonly property string temperatureDisplay:
+        appController.temperatureValid
+        ? qsTr("Temperature: %1 °C").arg(appController.temperature.toFixed(2))
+        : qsTr("Temperature: invalid reading")
+
+    readonly property string targetTemperatureDisplay:
+        qsTr("Target temperature: %1 °C")
+        .arg(appController.targetTemperature.toFixed(2))
+
+    readonly property string heaterStatusDisplay:
+        qsTr("Heater: %1").arg(
+            appController.heaterEnabled ? qsTr("On") : qsTr("Off")
+        )
+
+    Connections {
+        target: appController
+
+        function onTargetTemperatureChanged() {
+            root.targetTemperatureText =
+                Number(appController.targetTemperature).toFixed(2)
+        }
+    }
+
     background: Rectangle {
         color: root.theme.background
     }
 
     Flickable {
         id: flickable
+        objectName: "dashboardFlickable"
 
         anchors.fill: parent
         clip: true
@@ -47,6 +79,7 @@ Page {
                     height: 48
 
                     text: "⚙"
+                    objectName: "settingsButton"
                     font.pixelSize: 28
 
                     Accessible.name: qsTr("Settings")
@@ -75,12 +108,11 @@ Page {
 
 
             Text {
+                objectName: "connectionStatusText"
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: !appController.statusAvailable ? qsTr("Waiting for data…")
-                      : appController.statusStale ? qsTr("No recent updates")
-                      : qsTr("Connected")
+                text: root.connectionStatus
 
                 color: !appController.statusAvailable ? root.theme.text
                        : appController.statusStale ? root.theme.warning
@@ -95,9 +127,7 @@ Page {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: appController.temperatureValid
-                      ? qsTr("Temperature: %1 °C").arg(appController.temperature.toFixed(2))
-                      : qsTr("Temperature: invalid reading")
+                text: root.temperatureDisplay
 
                 color: root.theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -110,8 +140,7 @@ Page {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: qsTr("Target temperature: %1 °C")
-                      .arg(appController.targetTemperature.toFixed(2))
+                text: root.targetTemperatureDisplay
 
                 color: root.theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
@@ -124,14 +153,249 @@ Page {
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
 
-                text: qsTr("Heater: %1")
-                      .arg(appController.heaterEnabled ? qsTr("On") : qsTr("Off"))
+                text: root.heaterStatusDisplay
 
                 color: root.theme.text
                 font.pixelSize: Math.max(18, Math.min(28, root.width * 0.055))
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 visible: appController.statusAvailable
+            }
+
+            Column {
+                width: parent.width * 0.92
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 12
+
+                visible: appController.statusAvailable
+
+                Text {
+                    text: qsTr("Heater control")
+                    color: root.theme.text
+                    font.pixelSize: 20
+                    font.bold: true
+                }
+
+                Rectangle {
+                    objectName: "heaterControlRectangle"
+                    width: parent.width
+                    height: controlColumn.implicitHeight + 24
+
+                    color: root.theme.surface
+                    border.color: root.theme.surfaceBorder
+                    radius: 12
+
+                    Column {
+                        id: controlColumn
+                        objectName: "controlColumn"
+
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 12
+
+                        Text {
+                            text: qsTr("Set target temperature")
+                            color: root.theme.text
+                            font.pixelSize: 16
+                            font.bold: true
+                        }
+
+                        Row {
+                            width: parent.width
+                            spacing: 8
+
+                            Button {
+                                objectName: "decreaseTemperatureButton"
+                                width: 48
+                                height: 48
+                                text: "−"
+                                enabled: appController.sensorOk
+                                         && appController.statusAvailable
+                                         && !appController.statusStale
+                                         && !appController.commandPending
+                                         && Number(root.targetTemperatureText) > -20
+
+                                onClicked: {
+                                    if (!enabled)
+                                        return
+                                    root.targetTemperatureText =
+                                            (Math.ceil(Number(root.targetTemperatureText) * 2 - 1) / 2)
+                                            .toFixed(2)
+                                }
+                            }
+
+                            TextField {
+                                id: targetTemperatureInput
+                                objectName: "targetTemperatureInput"
+
+                                width: parent.width - 112
+                                height: 48
+
+                                text: root.targetTemperatureText
+
+                                horizontalAlignment: TextInput.AlignHCenter
+                                verticalAlignment: TextInput.AlignVCenter
+
+                                color: root.theme.text
+                                font.pixelSize: 20
+                                selectByMouse: true
+
+                                enabled: appController.sensorOk
+                                         && appController.statusAvailable
+                                         && !appController.statusStale
+                                         && !appController.commandPending
+
+                                inputMethodHints: Qt.ImhFormattedNumbersOnly
+
+                                validator: DoubleValidator {
+                                    locale: "en_US"
+                                    bottom: -20
+                                    top: 105
+                                    decimals: 2
+                                    notation: DoubleValidator.StandardNotation
+                                }
+
+                                background: Rectangle {
+                                    color: root.theme.background
+                                    border.color: targetTemperatureInput.activeFocus
+                                                   ? root.theme.accent
+                                                   : root.theme.surfaceBorder
+                                    radius: 8
+                                }
+
+                                onTextEdited: {
+                                    root.targetTemperatureText = text
+                                }
+                            }
+
+                            Button {
+                                objectName: "increaseTemperatureButton"
+                                width: 48
+                                height: 48
+                                text: "+"
+
+                                enabled: appController.sensorOk
+                                         && appController.statusAvailable
+                                         && !appController.statusStale
+                                         && !appController.commandPending
+                                         && Number(root.targetTemperatureText) < 105
+
+                                onClicked: {
+                                    if (!enabled)
+                                        return
+                                    root.targetTemperatureText =
+                                            (Math.floor(Number(root.targetTemperatureText) * 2 + 1) / 2)
+                                            .toFixed(2)
+                                }
+                            }
+                        }
+
+                        Button {
+                            objectName: "applyTemperatureButton"
+                            width: parent.width
+                            height: 48
+
+                            text: appController.commandPending
+                                  ? qsTr("Please wait...")
+                                  : qsTr("Apply temperature")
+
+                            enabled: appController.sensorOk
+                                     && appController.statusAvailable
+                                     && !appController.statusStale
+                                     && !appController.commandPending
+                                     && root.targetTemperatureText.trim().length > 0
+                                     && isFinite(Number(root.targetTemperatureText))
+                                     && Number(root.targetTemperatureText) >= -20
+                                     && Number(root.targetTemperatureText) <= 105
+                                     && Number(root.targetTemperatureText)
+                                        !== appController.targetTemperature
+
+                            onClicked: {
+                                if (!enabled)
+                                    return
+
+                                appController.setTargetTemperature(
+                                    Number(root.targetTemperatureText)
+                                )
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: root.theme.surfaceBorder
+                        }
+
+                        Text {
+                            text: qsTr("Heater")
+                            color: root.theme.text
+                            font.pixelSize: 16
+                            font.bold: true
+                        }
+
+                        Button {
+                            objectName: "heaterButton"
+                            width: parent.width
+                            height: 48
+                            text: appController.heaterEnabled
+                                  ? qsTr("Stop heater")
+                                  : qsTr("Start heater")
+
+                            enabled: !appController.commandPending
+                                     && (appController.heaterEnabled
+                                         || (appController.statusAvailable
+                                             && !appController.statusStale
+                                             && appController.sensorOk
+                                             && appController.temperatureValid))
+
+                            onClicked: {
+                                if (!enabled)
+                                        return
+                                if (appController.heaterEnabled)
+                                    appController.stopHeater()
+                                else
+                                    appController.startHeater()
+                            }
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: appController.statusAvailable
+                                     && !appController.sensorOk
+
+                            text: qsTr("Heater control is unavailable because the sensor is not working.")
+
+                            color: root.theme.error
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                            horizontalAlignment: Text.AlignHCenter
+                        }
+
+                        Text {
+                            width: parent.width
+                            visible: appController.commandPending
+
+                            text: qsTr("Waiting for device confirmation...")
+
+                            color: root.theme.secondaryText
+                            font.pixelSize: 14
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Text {
+                            objectName: "commandErrorText"
+                            width: parent.width
+                            visible: appController.commandError.length > 0
+
+                            text: appController.commandError
+
+                            color: root.theme.error
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
             }
 
             Text {
@@ -227,8 +491,11 @@ Page {
             }
 
             Text {
+                objectName: "communicationErrorText"
                 width: parent.width * 0.92
                 anchors.horizontalCenter: parent.horizontalCenter
+
+                visible: appController.errorMessage.length > 0
 
                 text: appController.errorMessage
                 color: root.theme.error
@@ -239,6 +506,7 @@ Page {
 
             Button {
                 id: requestButton
+                objectName: "requestButton"
 
                 width: Math.min(parent.width * 0.85, 360)
                 height: 48
@@ -266,6 +534,7 @@ Page {
 
             Button {
                 id: monitoringButton
+                objectName: "monitoringButton"
 
                 width: Math.min(parent.width * 0.85, 360)
                 height: 48
