@@ -132,7 +132,6 @@ Page {
                 font.bold: true
             }
 
-
             ComboBox {
                 id: languageSelector
 
@@ -167,13 +166,46 @@ Page {
                     elide: Text.ElideRight
                 }
 
-                indicator: Text {
+                indicator: Item {
+                    width: 18
+                    height: 18
+
                     x: languageSelector.width - width - 12
                     y: (languageSelector.height - height) / 2
 
-                    text: languageSelector.popup.visible ? "▴" : "▾"
-                    color: root.theme.text
-                    font.pixelSize: 18
+                    rotation: languageSelector.popup.visible ? 180 : 0
+
+                    Rectangle {
+                        width: 8
+                        height: 2
+                        radius: 1
+
+                        x: 2
+                        y: 7
+
+                        rotation: 45
+
+                        color: root.theme.text
+                    }
+
+                    Rectangle {
+                        width: 8
+                        height: 2
+                        radius: 1
+
+                        x: 8
+                        y: 7
+
+                        rotation: -45
+
+                        color: root.theme.text
+                    }
+
+                    Behavior on rotation {
+                        NumberAnimation {
+                            duration: 150
+                        }
+                    }
                 }
 
                 delegate: ItemDelegate {
