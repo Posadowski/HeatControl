@@ -18,6 +18,7 @@ private slots:
     void changeTimeoutValue();
     void invalidTimeoutUsesDefault();
     void handlesRequestTimeout();
+    void handlesCommandTimeout();
     void acceptsNullTemperature();
     void rejectsUnsupportedApiVersion();
     void rejectsInvalidSensorAge();

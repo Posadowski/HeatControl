@@ -606,6 +606,39 @@ void Esp32ClientTest::handlesRequestTimeout(){
              QStringLiteral("Request timed out"));
 }
 
+void Esp32ClientTest::handlesCommandTimeout()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+
+    const QUrl baseUrl(
+        QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())
+        );
+
+    Esp32Client client(baseUrl, 200);
+
+    QSignalSpy commandSpy(
+        &client,
+        &Esp32Client::commandFinished
+        );
+
+    QVERIFY(commandSpy.isValid());
+
+    client.startHeater();
+
+    QTRY_VERIFY(server.hasPendingConnections());
+
+    QTcpSocket *socket = server.nextPendingConnection();
+    QVERIFY(socket != nullptr);
+
+    QTRY_COMPARE(commandSpy.count(), 1);
+
+    QCOMPARE(commandSpy.at(0).at(0).toBool(), false);
+    QCOMPARE(
+        commandSpy.at(0).at(1).toString(),
+        QStringLiteral("Request timed out")
+        );
+}
 
 void Esp32ClientTest::acceptsNullTemperature()
 {
