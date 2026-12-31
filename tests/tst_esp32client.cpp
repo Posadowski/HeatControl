@@ -1,5 +1,5 @@
 #include "tst_esp32client.h"
-#include <QtTest\QtTest>
+#include <QtTest/QtTest>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
