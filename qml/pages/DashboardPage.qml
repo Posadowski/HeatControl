@@ -30,6 +30,23 @@ Page {
             appController.heaterEnabled ? qsTr("On") : qsTr("Off")
         )
 
+    function parseTargetTemperature(value) {
+        return Number(String(value).replace(",", "."))
+    }
+
+    function isTargetTemperatureValid(value) {
+        const text = String(value).trim()
+
+        if (text.length === 0)
+            return false
+
+        const temperature = parseTargetTemperature(text)
+
+        return Number.isFinite(temperature)
+                && temperature >= -20
+                && temperature <= 105
+    }
+
     Connections {
         target: appController
 
@@ -213,13 +230,14 @@ Page {
                                          && appController.statusAvailable
                                          && !appController.statusStale
                                          && !appController.commandPending
-                                         && Number(root.targetTemperatureText) > -20
+                                         && root.isTargetTemperatureValid(root.targetTemperatureText)
+                                         && root.parseTargetTemperature(root.targetTemperatureText) > -20
 
                                 onClicked: {
                                     if (!enabled)
                                         return
                                     root.targetTemperatureText =
-                                            (Math.ceil(Number(root.targetTemperatureText) * 2 - 1) / 2)
+                                            (Math.ceil(root.parseTargetTemperature(root.targetTemperatureText) * 2 - 1) / 2)
                                             .toFixed(2)
                                 }
                             }
@@ -247,12 +265,8 @@ Page {
 
                                 inputMethodHints: Qt.ImhFormattedNumbersOnly
 
-                                validator: DoubleValidator {
-                                    locale: "en_US"
-                                    bottom: -20
-                                    top: 105
-                                    decimals: 2
-                                    notation: DoubleValidator.StandardNotation
+                                validator: RegularExpressionValidator {
+                                    regularExpression: /^(?:-(?:(?:0|[1-9]|1[0-9])(?:[.,][0-9]{0,2})?|20(?:[.,]0{0,2})?)|(?:(?:0|[1-9][0-9]?)(?:[.,][0-9]{0,2})?|100(?:[.,][0-9]{0,2})?|10[1-4](?:[.,][0-9]{0,2})?|105(?:[.,]0{0,2})?))$/
                                 }
 
                                 background: Rectangle {
@@ -278,13 +292,14 @@ Page {
                                          && appController.statusAvailable
                                          && !appController.statusStale
                                          && !appController.commandPending
-                                         && Number(root.targetTemperatureText) < 105
+                                         && root.isTargetTemperatureValid(root.targetTemperatureText)
+                                         && root.parseTargetTemperature(root.targetTemperatureText) < 105
 
                                 onClicked: {
                                     if (!enabled)
                                         return
                                     root.targetTemperatureText =
-                                            (Math.floor(Number(root.targetTemperatureText) * 2 + 1) / 2)
+                                            (Math.floor(root.parseTargetTemperature(root.targetTemperatureText) * 2 + 1) / 2)
                                             .toFixed(2)
                                 }
                             }
@@ -304,10 +319,10 @@ Page {
                                      && !appController.statusStale
                                      && !appController.commandPending
                                      && root.targetTemperatureText.trim().length > 0
-                                     && isFinite(Number(root.targetTemperatureText))
-                                     && Number(root.targetTemperatureText) >= -20
-                                     && Number(root.targetTemperatureText) <= 105
-                                     && Number(root.targetTemperatureText)
+                                     && isFinite(root.parseTargetTemperature(root.targetTemperatureText))
+                                     && root.parseTargetTemperature(root.targetTemperatureText) >= -20
+                                     && root.parseTargetTemperature(root.targetTemperatureText) <= 105
+                                     && root.parseTargetTemperature(root.targetTemperatureText)
                                         !== appController.targetTemperature
 
                             onClicked: {
@@ -315,7 +330,7 @@ Page {
                                     return
 
                                 appController.setTargetTemperature(
-                                    Number(root.targetTemperatureText)
+                                    root.parseTargetTemperature(root.targetTemperatureText)
                                 )
                             }
                         }

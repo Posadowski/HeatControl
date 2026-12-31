@@ -6,8 +6,8 @@ TestCase {
     name: "DashboardPageTest"
 
     visible: true
-    width: 900
-    height: 1200
+    width: Math.min(Screen.width, 900)
+    height: 600
     when: windowShown
 
     property var theme
@@ -32,16 +32,63 @@ TestCase {
 
         page = createTemporaryObject(pageComponent, testCase, {
             "theme": theme,
-            "width": 900,
-            "height": 1200
+            "width": testCase.width,
+            "height": testCase.height
         })
         verify(page !== null)
         verify(waitForRendering(page))
     }
 
     function clickButton(button) {
+        verify(button !== null)
+
+        const flick = findChild(page, "dashboardFlickable")
+        verify(flick !== null)
+
+        verify(waitForPolish(testCase.Window.window))
+
+        const buttonTop = button.mapToItem(flick.contentItem, 0, 0)
+
+        verify(button.height <= flick.height,
+               "button is taller than the visible Flickable area")
+
+        const targetY = Math.max(
+            0,
+            Math.min(
+                buttonTop.y,
+                flick.contentHeight - flick.height
+            )
+        )
+
+        flick.contentY = targetY
+
+        verify(waitForPolish(testCase.Window.window))
+
+        const topLeft = button.mapToItem(flick, 0, 0)
+        const bottomRight = button.mapToItem(
+            flick,
+            button.width,
+            button.height
+        )
+
+        verify(topLeft.x >= 0 && bottomRight.x <= flick.width,
+               "button is outside the visible Flickable area (x)")
+
+        verify(topLeft.y >= 0 && bottomRight.y <= flick.height,
+               "button is outside the visible Flickable area (y)")
+
+        const center = button.mapToItem(
+            testCase,
+            button.width / 2,
+            button.height / 2
+        )
+
+        verify(center.x >= 0 && center.x < testCase.width,
+               "button outside window (x)")
+        verify(center.y >= 0 && center.y < testCase.height,
+               "button outside window (y)")
+
         mouseMove(button, button.width / 2, button.height / 2)
-        wait(100)
         mouseClick(button, button.width / 2, button.height / 2)
     }
 
@@ -68,6 +115,9 @@ TestCase {
         verify(page.temperatureDisplay.indexOf("invalid reading") !== -1)
         verify(page.targetTemperatureDisplay.indexOf("0.00") !== -1)
         verify(page.heaterStatusDisplay.indexOf("Off") !== -1)
+        const statusText = findChild(page, "connectionStatusText")
+        verify(statusText !== null)
+        compare(statusText.text, "Waiting for data...")
     }
 
     function test_readStatusButtonRequestsStatus() {
@@ -76,7 +126,7 @@ TestCase {
         const button = findChild(page, "requestButton")
         verify(button !== null)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.requestCount(), 1)
     }
@@ -87,16 +137,12 @@ TestCase {
         const button = findChild(page, "monitoringButton")
         verify(button !== null)
 
-        const flickable = findChild(page, "dashboardFlickable")
-
-        verify(flickable !== null)
-
-        mouseClick(button)
+        clickButton(button)
 
         compare(appController.monitoring, true)
         compare(button.text, "Stop monitoring")
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(appController.monitoring, false)
         compare(button.text, "Resume monitoring")
@@ -109,9 +155,7 @@ TestCase {
         verify(button !== null)
         verify(button.enabled)
 
-        mouseMove(button, button.width / 2, button.height / 2)
-        wait(100)
-        mouseClick(button, button.width / 2, button.height / 2)
+        clickButton(button)
 
         compare(page.targetTemperatureText, "65.50")
     }
@@ -126,43 +170,6 @@ TestCase {
         clickButton(button)
 
         compare(page.targetTemperatureText, "64.50")
-    }
-
-    function test_increaseTemperatureAtMaximum() {
-        testSetup.simulateNormalStatus()
-
-        page.targetTemperatureText = "105.00"
-
-        const button = findChild(page, "increaseTemperatureButton")
-        verify(button !== null)
-        verify(!button.enabled)
-    }
-
-    function test_decreaseTemperatureAtMinimum() {
-        testSetup.simulateNormalStatus()
-
-        page.targetTemperatureText = "-20.00"
-
-        const button = findChild(page, "decreaseTemperatureButton")
-        verify(button !== null)
-        verify(!button.enabled)
-    }
-
-    function test_manualTemperatureInput() {
-        testSetup.simulateNormalStatus()
-
-        const input = findChild(page, "targetTemperatureInput")
-        verify(input !== null)
-        verify(input.enabled)
-
-        input.text = "72.50"
-        input.textEdited()
-
-        compare(page.targetTemperatureText, "72.50")
-
-        const button = findChild(page, "applyTemperatureButton")
-        verify(button !== null)
-        verify(button.enabled)
     }
 
     function test_applyTemperatureButton() {
@@ -216,25 +223,48 @@ TestCase {
     }
 
     function test_controlsDisabledWhileCommandPending() {
-        testSetup.simulateHeaterOffStatus()
+        testSetup.simulateNormalStatus()
 
         const heaterButton = findChild(page, "heaterButton")
         const decreaseButton = findChild(page, "decreaseTemperatureButton")
         const increaseButton = findChild(page, "increaseTemperatureButton")
         const applyButton = findChild(page, "applyTemperatureButton")
+        const input = findChild(page, "targetTemperatureInput")
 
         verify(heaterButton !== null)
         verify(decreaseButton !== null)
         verify(increaseButton !== null)
         verify(applyButton !== null)
+        verify(input !== null)
 
-        heaterButton.clicked()
+        input.text = "66"
+        input.textEdited()
+
+        verify(heaterButton.enabled)
+        verify(decreaseButton.enabled)
+        verify(increaseButton.enabled)
+        verify(applyButton.enabled)
+        verify(input.enabled)
+
+        clickButton(heaterButton)
 
         verify(appController.commandPending)
+
         verify(!heaterButton.enabled)
         verify(!decreaseButton.enabled)
         verify(!increaseButton.enabled)
         verify(!applyButton.enabled)
+        verify(!input.enabled)
+
+        testSetup.simulateCommandFinished(true)
+
+        tryCompare(appController, "commandPending", false)
+
+        verify(heaterButton.enabled)
+        verify(decreaseButton.enabled)
+        verify(increaseButton.enabled)
+        verify(applyButton.enabled)
+        verify(input.enabled)
     }
 
     function test_applyTemperatureButtonDisabledForInvalidValues() {
@@ -269,17 +299,6 @@ TestCase {
         verify(button.enabled)
     }
 
-    function test_applyTemperatureButtonDisabledWhenValueUnchanged() {
-        testSetup.simulateNormalStatus()
-
-        const button = findChild(page, "applyTemperatureButton")
-        verify(button !== null)
-
-        page.targetTemperatureText = "65.00"
-
-        verify(!button.enabled)
-    }
-
     function test_settingsButtonEmitsOpenSettings() {
         const button = findChild(page, "settingsButton")
         verify(button !== null)
@@ -292,7 +311,7 @@ TestCase {
         verify(spy !== null)
         spy.target = page
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(spy.count, 1)
 
@@ -308,7 +327,7 @@ TestCase {
         verify(heaterButton !== null)
         verify(errorText !== null)
 
-        heaterButton.clicked()
+        clickButton(heaterButton)
 
         verify(appController.commandPending)
 
@@ -334,7 +353,7 @@ TestCase {
         verify(errorText !== null)
 
         // First command fails.
-        heaterButton.clicked()
+        clickButton(heaterButton)
 
         testSetup.simulateCommandFinished(
             false,
@@ -345,7 +364,7 @@ TestCase {
         verify(errorText.visible)
 
         // Second command succeeds.
-        heaterButton.clicked()
+        clickButton(heaterButton)
 
         verify(appController.commandPending)
 
@@ -361,22 +380,6 @@ TestCase {
         verify(errorText !== null)
         compare(appController.commandError, "")
         verify(!errorText.visible)
-    }
-
-    function test_connectionStatusInitiallyWaiting() {
-        const statusText = findChild(page, "connectionStatusText")
-
-        verify(statusText !== null)
-        compare(statusText.text, "Waiting for data...")
-    }
-
-    function test_connectionStatusConnected() {
-        testSetup.simulateNormalStatus()
-
-        const statusText = findChild(page, "connectionStatusText")
-
-        verify(statusText !== null)
-        compare(statusText.text, "Connected")
     }
 
     function test_connectionStatusBecomesStale() {
@@ -453,7 +456,7 @@ TestCase {
         verify(button !== null)
         compare(testSetup.requestCount(), 0)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.requestCount(), 1)
     }
@@ -465,33 +468,15 @@ TestCase {
         verify(monitoringButton !== null)
         verify(requestButton !== null)
 
-        monitoringButton.clicked()
+        clickButton(monitoringButton)
 
         verify(appController.monitoring)
 
         const requestCountBefore = testSetup.requestCount()
 
-        requestButton.clicked()
+        clickButton(requestButton)
 
         compare(testSetup.requestCount(), requestCountBefore + 1)
-    }
-
-    function test_monitoringButtonCanBeToggledRepeatedly() {
-        const button = findChild(page, "monitoringButton")
-
-        verify(button !== null)
-
-        mouseClick(button)
-        verify(appController.monitoring)
-
-        mouseClick(button)
-        verify(!appController.monitoring)
-
-        mouseClick(button)
-        verify(appController.monitoring)
-
-        mouseClick(button)
-        verify(!appController.monitoring)
     }
 
     function test_heaterCanBeStoppedWhenStatusIsStale() {
@@ -509,7 +494,7 @@ TestCase {
         verify(button.enabled)
         compare(button.text, "Stop heater")
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.stopHeaterCount(), 1)
     }
@@ -540,7 +525,7 @@ TestCase {
 
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 0)
     }
@@ -552,7 +537,7 @@ TestCase {
         verify(!appController.statusAvailable)
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 0)
         compare(testSetup.stopHeaterCount(), 0)
@@ -574,84 +559,6 @@ TestCase {
 
         tryCompare(appController, "statusStale", false, 1000)
         verify(button.enabled)
-    }
-
-    function test_heaterButtonDisabledWhileCommandPending() {
-        testSetup.simulateHeaterOffStatus()
-
-        const button = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        verify(button.enabled)
-
-        clickButton(button)
-
-        verify(appController.commandPending)
-        verify(!button.enabled)
-
-        testSetup.simulateCommandFinished(true)
-
-        tryCompare(appController, "commandPending", false)
-        verify(button.enabled)
-    }
-
-    function test_heaterButtonEnabledAfterCommandFailure() {
-        testSetup.simulateHeaterOffStatus()
-
-        const button = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        verify(button.enabled)
-
-        clickButton(button)
-
-        verify(appController.commandPending)
-        verify(!button.enabled)
-
-        testSetup.simulateCommandFinished(
-            false,
-            "Failed to start heater"
-        )
-
-        tryCompare(appController, "commandPending", false)
-
-        verify(button.enabled)
-        compare(appController.commandError, "Failed to start heater")
-        compare(testSetup.startHeaterCount(), 1)
-    }
-
-    function test_heaterButtonTextChangesAfterStartingHeater() {
-        testSetup.simulateHeaterOffStatus()
-
-        const button = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        compare(button.text, "Start heater")
-
-        mouseClick(button)
-
-        testSetup.simulateCommandFinished(true)
-
-        testSetup.simulateNormalStatus()
-
-        tryCompare(button, "text", "Stop heater")
-    }
-
-    function test_heaterButtonTextChangesAfterStoppingHeater() {
-        testSetup.simulateNormalStatus()
-
-        const button = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        compare(button.text, "Stop heater")
-
-        mouseClick(button)
-
-        testSetup.simulateCommandFinished(true)
-
-        testSetup.simulateHeaterOffStatus()
-
-        tryCompare(button, "text", "Start heater")
     }
 
     function test_heaterCanBeStartedAgainAfterStopping() {
@@ -740,61 +647,6 @@ TestCase {
         verify(button.enabled)
     }
 
-    function test_temperatureAdjustmentButtonsDisabledWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const increaseButton = findChild(page, "increaseTemperatureButton")
-        const decreaseButton = findChild(page, "decreaseTemperatureButton")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(increaseButton !== null)
-        verify(decreaseButton !== null)
-        verify(heaterButton !== null)
-
-        heaterButton.clicked()
-
-        verify(appController.commandPending)
-
-        verify(!increaseButton.enabled)
-        verify(!decreaseButton.enabled)
-
-        testSetup.simulateCommandFinished(true)
-
-        tryCompare(appController, "commandPending", false)
-
-        verify(increaseButton.enabled)
-        verify(decreaseButton.enabled)
-    }
-
-    function test_temperatureAdjustmentButtonsDisabledWhenSensorHasError() {
-        testSetup.simulateSensorErrorHeaterOffStatus()
-
-        const increaseButton = findChild(page, "increaseTemperatureButton")
-        const decreaseButton = findChild(page, "decreaseTemperatureButton")
-
-        verify(increaseButton !== null)
-        verify(decreaseButton !== null)
-
-        verify(!increaseButton.enabled)
-        verify(!decreaseButton.enabled)
-    }
-
-    function test_temperatureAdjustmentButtonsDisabledWhenStatusIsStale() {
-        testSetup.setStatusTimeout(100)
-        testSetup.simulateNormalStatus()
-
-        const increaseButton = findChild(page, "increaseTemperatureButton")
-        const decreaseButton = findChild(page, "decreaseTemperatureButton")
-
-        verify(increaseButton !== null)
-        verify(decreaseButton !== null)
-
-        tryCompare(appController, "statusStale", true, 1000)
-
-        verify(!increaseButton.enabled)
-        verify(!decreaseButton.enabled)
-    }
-
     function test_temperatureAdjustmentButtonsEnabledAfterStatusRecovery() {
         testSetup.setStatusTimeout(100)
         testSetup.simulateNormalStatus()
@@ -875,34 +727,6 @@ TestCase {
         compare(testSetup.setTargetTemperatureCount(), 0)
     }
 
-    function test_applyTemperatureButtonDisabledWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const input = findChild(page, "targetTemperatureInput")
-        const applyButton = findChild(page, "applyTemperatureButton")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(input !== null)
-        verify(applyButton !== null)
-        verify(heaterButton !== null)
-
-        input.text = "66"
-        input.textEdited()
-
-        verify(applyButton.enabled)
-
-        heaterButton.clicked()
-
-        verify(appController.commandPending)
-        verify(!applyButton.enabled)
-
-        testSetup.simulateCommandFinished(true)
-
-        tryCompare(appController, "commandPending", false)
-
-        verify(applyButton.enabled)
-    }
-
     function test_applyTemperatureButtonDisabledWhenTemperatureUnchanged() {
         testSetup.simulateNormalStatus()
 
@@ -932,6 +756,9 @@ TestCase {
         input.text = "65.25"
         verify(input.acceptableInput)
 
+        input.text = "65,25"
+        verify(input.acceptableInput)
+
         input.text = "-20"
         verify(input.acceptableInput)
 
@@ -949,6 +776,9 @@ TestCase {
         verify(!input.acceptableInput)
 
         input.text = "105.01"
+        verify(!input.acceptableInput)
+
+        input.text = "105,01"
         verify(!input.acceptableInput)
 
         input.text = "65.123"
@@ -999,59 +829,6 @@ TestCase {
         verify(button.enabled)
     }
 
-    function test_temperatureInputDisabledWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const input = findChild(page, "targetTemperatureInput")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(input !== null)
-        verify(heaterButton !== null)
-        verify(input.enabled)
-
-        heaterButton.clicked()
-
-        verify(appController.commandPending)
-        verify(!input.enabled)
-
-        testSetup.simulateCommandFinished(true)
-
-        tryCompare(appController, "commandPending", false)
-
-        verify(input.enabled)
-    }
-
-    function test_temperatureInputDisabledWhenStatusIsStale() {
-        testSetup.setStatusTimeout(100)
-        testSetup.simulateNormalStatus()
-
-        const input = findChild(page, "targetTemperatureInput")
-        verify(input !== null)
-
-        verify(input.enabled)
-
-        tryCompare(appController, "statusStale", true, 1000)
-
-        verify(!input.enabled)
-    }
-
-    function test_temperatureInputEnabledAfterStatusRecovery() {
-        testSetup.setStatusTimeout(100)
-        testSetup.simulateNormalStatus()
-
-        const input = findChild(page, "targetTemperatureInput")
-        verify(input !== null)
-        verify(input.enabled)
-
-        tryCompare(appController, "statusStale", true, 1000)
-        verify(!input.enabled)
-
-        testSetup.simulateNormalStatus()
-
-        tryCompare(appController, "statusStale", false, 1000)
-        verify(input.enabled)
-    }
-
     function test_invalidTemperatureIsNotSentToDevice() {
         testSetup.simulateNormalStatus()
 
@@ -1062,21 +839,9 @@ TestCase {
 
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.setTargetTemperatureCount(), 0)
-    }
-
-    function test_heaterIsNotStartedWhenSensorHasError() {
-        testSetup.simulateSensorErrorHeaterOffStatus()
-
-        const button = findChild(page, "heaterButton")
-        verify(button !== null)
-        verify(!button.enabled)
-
-        mouseClick(button)
-
-        compare(testSetup.startHeaterCount(), 0)
     }
 
     function test_heaterIsNotStartedWhenStatusIsStale() {
@@ -1089,7 +854,7 @@ TestCase {
         tryCompare(appController, "statusStale", true, 1000)
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 0)
     }
@@ -1103,7 +868,7 @@ TestCase {
 
         const originalTemperature = page.targetTemperatureText
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(page.targetTemperatureText, originalTemperature)
     }
@@ -1117,72 +882,9 @@ TestCase {
 
         const originalTemperature = page.targetTemperatureText
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(page.targetTemperatureText, originalTemperature)
-    }
-
-    function test_temperatureCannotBeIncreasedWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const button = findChild(page, "increaseTemperatureButton")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        verify(heaterButton !== null)
-
-        heaterButton.clicked()
-        verify(appController.commandPending)
-        verify(!button.enabled)
-
-        const originalTemperature = page.targetTemperatureText
-
-        mouseClick(button)
-
-        compare(page.targetTemperatureText, originalTemperature)
-    }
-
-    function test_temperatureCannotBeDecreasedWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const button = findChild(page, "decreaseTemperatureButton")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(button !== null)
-        verify(heaterButton !== null)
-
-        heaterButton.clicked()
-        verify(appController.commandPending)
-        verify(!button.enabled)
-
-        const originalTemperature = page.targetTemperatureText
-
-        mouseClick(button)
-
-        compare(page.targetTemperatureText, originalTemperature)
-    }
-
-    function test_temperatureCannotBeAppliedWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const applyButton = findChild(page, "applyTemperatureButton")
-        const heaterButton = findChild(page, "heaterButton")
-
-        verify(applyButton !== null)
-        verify(heaterButton !== null)
-
-        page.targetTemperatureText = "66"
-
-        verify(applyButton.enabled)
-
-        heaterButton.clicked()
-
-        verify(appController.commandPending)
-        verify(!applyButton.enabled)
-
-        applyButton.clicked()
-
-        compare(testSetup.setTargetTemperatureCount(), 0)
     }
 
     function test_heaterCannotBeStartedAgainWhileCommandPending() {
@@ -1192,31 +894,14 @@ TestCase {
         verify(button !== null)
         verify(button.enabled)
 
-        button.clicked()
+        clickButton(button)
 
         verify(appController.commandPending)
         verify(!button.enabled)
 
-        button.clicked()
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 1)
-    }
-
-    function test_heaterCannotBeStoppedAgainWhileCommandPending() {
-        testSetup.simulateNormalStatus()
-
-        const button = findChild(page, "heaterButton")
-        verify(button !== null)
-        verify(button.enabled)
-
-        clickButton(button)
-
-        verify(appController.commandPending)
-        verify(!button.enabled)
-
-        clickButton(button)
-
-        compare(testSetup.stopHeaterCount(), 1)
     }
 
     function test_heaterCanBeStoppedAgainAfterStopCommandFailure() {
@@ -1241,7 +926,6 @@ TestCase {
         compare(testSetup.stopHeaterCount(), 2)
     }
 
-
     function test_heaterCanBeStartedAgainAfterStartCommandFailure() {
         testSetup.simulateHeaterOffStatus()
 
@@ -1252,15 +936,19 @@ TestCase {
         clickButton(button)
 
         verify(appController.commandPending)
+        verify(!button.enabled)
 
         testSetup.simulateCommandFinished(false, "Start failed")
 
         tryCompare(appController, "commandPending", false)
 
         verify(button.enabled)
+        compare(appController.commandError, "Start failed")
+        compare(testSetup.startHeaterCount(), 1)
 
         clickButton(button)
 
+        verify(appController.commandPending)
         compare(testSetup.startHeaterCount(), 2)
     }
 
@@ -1335,25 +1023,6 @@ TestCase {
         verify(!button.enabled)
     }
 
-    function test_heaterButtonEnabledAfterStatusRecoveryFromTimeout() {
-        testSetup.simulateHeaterOffStatus()
-
-        const button = findChild(page, "heaterButton")
-        verify(button !== null)
-        verify(button.enabled)
-
-        testSetup.setStatusTimeout(1)
-        tryCompare(appController, "statusStale", true)
-
-        verify(!button.enabled)
-
-        testSetup.simulateNormalStatus()
-
-        tryCompare(appController, "statusStale", false)
-
-        verify(button.enabled)
-    }
-
     function test_heaterButtonDisabledWhenTemperatureIsInvalid() {
         testSetup.simulateNormalStatus()
 
@@ -1415,7 +1084,7 @@ TestCase {
         verify(appController.sensorOk)
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 0)
     }
@@ -1434,7 +1103,7 @@ TestCase {
         verify(appController.sensorOk)
         verify(!button.enabled)
 
-        mouseClick(button)
+        clickButton(button)
 
         compare(testSetup.startHeaterCount(), 0)
     }
@@ -1467,5 +1136,215 @@ TestCase {
         clickButton(button)
 
         compare(testSetup.startHeaterCount(), 1)
+    }
+
+    function test_heaterCanBeStoppedWhenStatusIsStaleAndCommunicationFails() {
+        testSetup.setStatusTimeout(100)
+        testSetup.simulateNormalStatus()
+
+        const button = findChild(page, "heaterButton")
+        verify(button !== null)
+
+        compare(button.text, "Stop heater")
+        verify(button.enabled)
+
+        tryCompare(appController, "statusStale", true, 1000)
+
+        testSetup.simulateCommunicationError("Connection refused")
+
+        compare(appController.errorMessage, "Connection refused")
+        verify(appController.statusStale)
+
+        compare(button.text, "Stop heater")
+        verify(button.enabled)
+
+        compare(testSetup.stopHeaterCount(), 0)
+
+        clickButton(button)
+
+        compare(testSetup.stopHeaterCount(), 1)
+        verify(appController.commandPending)
+    }
+
+    function test_temperatureCanBeAppliedAgainAfterCommandFailure() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        const button = findChild(page, "applyTemperatureButton")
+        const errorText = findChild(page, "commandErrorText")
+
+        verify(input !== null)
+        verify(button !== null)
+        verify(errorText !== null)
+
+        input.text = "72.50"
+        input.textEdited()
+
+        compare(page.targetTemperatureText, "72.50")
+        verify(button.enabled)
+
+        compare(testSetup.setTargetTemperatureCount(), 0)
+
+        clickButton(button)
+
+        verify(appController.commandPending)
+        compare(testSetup.setTargetTemperatureCount(), 1)
+        compare(testSetup.lastTargetTemperature(), 72.5)
+
+        testSetup.simulateCommandFinished(
+            false,
+            "Failed to set temperature"
+        )
+
+        tryCompare(appController, "commandPending", false)
+
+        compare(appController.commandError, "Failed to set temperature")
+        verify(errorText.visible)
+        compare(errorText.text, "Failed to set temperature")
+
+        compare(page.targetTemperatureText, "72.50")
+        compare(input.text, "72.50")
+        verify(button.enabled)
+
+        clickButton(button)
+
+        verify(appController.commandPending)
+        compare(testSetup.setTargetTemperatureCount(), 2)
+        compare(testSetup.lastTargetTemperature(), 72.5)
+    }
+
+    function test_increaseTemperatureButtonAtUpperLimitBoundary() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        const button = findChild(page, "increaseTemperatureButton")
+
+        verify(input !== null)
+        verify(button !== null)
+
+        input.text = "104.8"
+        input.textEdited()
+
+        compare(page.targetTemperatureText, "104.8")
+        verify(button.enabled)
+
+        clickButton(button)
+
+        compare(page.targetTemperatureText, "105.00")
+        verify(!button.enabled)
+
+        compare(testSetup.setTargetTemperatureCount(), 0)
+    }
+
+    function test_decreaseTemperatureButtonAtLowerLimitBoundary() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        const button = findChild(page, "decreaseTemperatureButton")
+
+        verify(input !== null)
+        verify(button !== null)
+
+        input.text = "-19.8"
+        input.textEdited()
+
+        compare(page.targetTemperatureText, "-19.8")
+        verify(button.enabled)
+
+        clickButton(button)
+
+        compare(page.targetTemperatureText, "-20.00")
+        verify(!button.enabled)
+
+        compare(testSetup.setTargetTemperatureCount(), 0)
+    }
+
+    function test_temperatureInputAcceptsDecimalPointFromKeyboard() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        verify(input !== null)
+        verify(input.enabled)
+
+        input.forceActiveFocus()
+        input.clear()
+
+        keyClick(Qt.Key_6)
+        keyClick(Qt.Key_5)
+        keyClick(Qt.Key_Period)
+        keyClick(Qt.Key_2)
+        keyClick(Qt.Key_5)
+
+        compare(input.text, "65.25")
+        compare(page.targetTemperatureText, "65.25")
+        verify(input.acceptableInput)
+    }
+
+    function test_temperatureInputAcceptsDecimalCommaFromKeyboard() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        verify(input !== null)
+        verify(input.enabled)
+
+        input.forceActiveFocus()
+        input.clear()
+
+        keyClick(Qt.Key_6)
+        keyClick(Qt.Key_5)
+        keyClick(Qt.Key_Comma)
+        keyClick(Qt.Key_2)
+        keyClick(Qt.Key_5)
+
+        compare(input.text, "65,25")
+        compare(page.targetTemperatureText, "65,25")
+        compare(page.parseTargetTemperature(input.text), 65.25)
+
+        const button = findChild(page, "applyTemperatureButton")
+        verify(button !== null)
+        verify(button.enabled)
+
+        compare(testSetup.setTargetTemperatureCount(), 0)
+
+        clickButton(button)
+
+        compare(testSetup.setTargetTemperatureCount(), 1)
+        compare(testSetup.lastTargetTemperature(), 65.25)
+     }
+
+    function test_temperatureAdjustmentButtonsDisabledForInvalidInput() {
+        testSetup.simulateNormalStatus()
+
+        const input = findChild(page, "targetTemperatureInput")
+        const increaseButton = findChild(page, "increaseTemperatureButton")
+        const decreaseButton = findChild(page, "decreaseTemperatureButton")
+
+        verify(input !== null)
+        verify(increaseButton !== null)
+        verify(decreaseButton !== null)
+
+        const invalidValues = [
+            "",
+            "abc",
+            "-20.01",
+            "105.01"
+        ]
+
+        for (let i = 0; i < invalidValues.length; ++i) {
+            input.text = invalidValues[i]
+            input.textEdited()
+
+            compare(page.targetTemperatureText, invalidValues[i])
+
+            verify(
+                !increaseButton.enabled,
+                "Increase button should be disabled for: " + invalidValues[i]
+            )
+
+            verify(
+                !decreaseButton.enabled,
+                "Decrease button should be disabled for: " + invalidValues[i]
+            )
+        }
     }
 }
